@@ -1,14 +1,34 @@
-from detect import DetectText
+from .detect import DetectText
 import pytesseract
+from pytesseract import Output
 import cv2
 
 class TesseractTextDetect(DetectText):
     def detect_lines(self, doc_img_gray):
-        # To be implemented
-        pass
-    def detect_words(self, doc_img_gray):
-        # Use pytesseract to get word-level bounding boxes
+        return self.__detect_txt(doc_img_gray,"line")
+    
 
-        data = pytesseract.image_to_data(doc_img_gray, output_type=pytesseract.Output.DICT)
-        # x, y, w, h = data['left'][i], data['top'][i], data['width'][i], data['height'][i]
-        return data
+    def detect_words(self, doc_img_gray):
+        return self.__detect_txt(doc_img_gray,"word")
+    
+    @staticmethod
+    def __detect_txt(doc_img_gray,type):
+        if type == "word":
+            level = 5
+        elif type == "line":
+            level = 4
+        elif type == "paragraph":
+            level = 3
+        else:
+            level = 5 # detect words by default
+
+        elements=[]
+        results = pytesseract.image_to_data(doc_img_gray, output_type=pytesseract.Output.DICT)
+        for i in range(len(results['level'])):
+            if results['level'][i] == level:
+                element = {}
+                element["bbox"] = (results['left'][i], results['top'][i], results['width'][i], results['height'][i])
+                element["text"] = results['text'][i]
+                element["conf"] = results['conf'][i]
+                elements.append(element)
+        return elements
