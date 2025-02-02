@@ -1,5 +1,6 @@
 from abc import ABC,abstractmethod
 class OCR(ABC):
+    @staticmethod
     @abstractmethod
     def process(self,text_line_img):
         """
@@ -9,4 +10,18 @@ class OCR(ABC):
         Returns:
             string: OCR text (unicode)
         """
-        pass
+    
+    @staticmethod
+    @abstractmethod
+    def batch_process(self, page_img,bbox_list):
+        """
+        Args:
+            page_img (opencv image): opencv image of whole pdf page
+            bbox_list (list): list of dictionaries with keys, "bbox"
+
+        Returns:
+            list: list of dictionaries with keys, "bbox","text"
+        """
+
+        
+    
