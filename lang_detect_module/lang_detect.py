@@ -17,3 +17,9 @@ class EngOrSin(LangDetect):
         # inference model
         # To be implemented
         return "sin" # or "en"
+    
+    def classify(page_img,bboxes):
+        return {
+            "sin" : [], #list of dictionaries with key bbox
+            "en" : []   #list of dictionaries with key bbox
+        }
