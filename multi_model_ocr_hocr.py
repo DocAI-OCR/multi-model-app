@@ -64,6 +64,7 @@ class MultiModelOCR:
         else:
 
             predicted_languages = EngOrSin.batch_detect_language(all_word_images)
+            # print("predicted_languages",predicted_languages)
 
             for i, lang in enumerate(predicted_languages):
                 if lang == "en":
@@ -91,7 +92,37 @@ class MultiModelOCR:
             for idx, text in zip(sinhala_indices, sinhala_texts):
                 df.at[idx, 'text'] = text
 
-        return df
+        return df,preprocessed_img
+
+
+    def multi_page_pipeline(page_images,languages=[{"lang":"sin","model":"trocr"},{"lang":"en","model":"trocr"}],output_type='df'):
+        whole_ocr_df = None
+        preprocessed_page_images = []
+
+        for img_num,page_image in enumerate(page_images):
+            page_ocr_df,preprocessed_page_image = MultiModelOCR.single_page_pipeline(pdf_img=page_image,languages=languages)
+
+            page_ocr_df['whole_ocr_df'] = img_num + 1
+            if whole_ocr_df is None:
+                whole_ocr_df = page_ocr_df
+            else:
+                pd.concat([whole_ocr_df,page_ocr_df],ignore_index=True)
+                
+
+            preprocessed_page_images.append(preprocessed_page_image)
+        
+        if output_type == 'df':
+            return whole_ocr_df
+        elif output_type == 'hocr':
+            return PdfUtils.df_to_hocr(whole_ocr_df,preprocessed_page_images)
+        elif output_type == 'pdf':
+            hocr_output = PdfUtils.df_to_hocr(whole_ocr_df,preprocessed_page_images)
+            PdfUtils.hocr_to_pdf(hocr_output,"final_output.pdf",preprocessed_page_images)
+
+    
+        
+
+
 
 if __name__ == "__main__":
 
@@ -100,10 +131,9 @@ if __name__ == "__main__":
         "img_dir" : "./test/one_img"
     }
 
-    languages=[{"lang":"sin","model":"trocr"}]
+    languages=[{"lang":"en","model":"trocr"},{"lang":"sin","model":"trocr"}]
 
-    MultiModelOCR.page_pipeline(input,languages)
+    MultiModelOCR.multi_page_pipeline([cv2.imread("./test/test_images/page_0.jpg"),cv2.imread("./test/test_images/page_1.jpg")],languages,'pdf')
 
-    
     
     
