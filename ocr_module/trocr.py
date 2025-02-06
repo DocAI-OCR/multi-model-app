@@ -2,54 +2,23 @@ from ocr_module.ocr import OCR
 from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 import cv2
 import torch
+import os
+dirname = os.path.dirname(__file__)
+# Path to the trained model 
+sin_model_path = os.path.join(dirname,"./models/sinhala/model")
+sin_processor_path= os.path.join(dirname,"./models/sinhala/processor")
+en_model_path = os.path.join(dirname,"./models/english/trocr-small-printed")
+en_processor_path= os.path.join(dirname,"./models/english/trocr-small-printed")
 
-# Path to the trained model on Google Drive
-sin_model_path = r"D:\Academic\FYP\multi-model-app\ocr_module\models\sinhala\model"  # Replace with the correct path
-sin_processor_path= r"D:\Academic\FYP\multi-model-app\ocr_module\models\sinhala\processor"
 # Determine device (GPU if available, otherwise CPU)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
 
+class TrOCR (OCR):   
+    def process():
+        pass 
 
-class EnglishOCR (OCR):
-    def process(self, text_line_img):
-        """
-        Args:
-            text_line_img (opencv image): opencv image of cropped single line text segment
-
-        Returns:
-            string: ocr text
-        """
-        # To be implemented
-        return "English Text"
-    
-    def batch_process(self, page_img,bbox_list):
-        """
-        Args:
-            page_img (opencv image): opencv image of whole pdf page
-            bbox_list (list): list of dictionaries with keys, "bbox"
-
-        Returns:
-            list: list of dictionaries with keys, "bbox","text"
-        """
-
-        return [{"bbox":[1,2,3,4],"test":"English Text"}]
-    
-
-class SinhalaOCR (OCR):
-    def process(self, text_line_img):
-        """
-        Args:
-            text_line_img (opencv image): opencv image of cropped single line text segment
-
-        Returns:
-            string: ocr text
-        """
-        # To be implemented
-        return "සිංහල පාඨය"
-    
-
-    def batch_process(self, page_img, bbox_list, batch_size=10):
+    def batch_process(self, page_img, bbox_list,lang='si', batch_size=50):
         """
         Args:
             page_img (opencv image): opencv image of whole pdf page
@@ -60,9 +29,16 @@ class SinhalaOCR (OCR):
             list: list of dictionaries with keys, "bbox", "text"
         """
         
-        # Load the trained model and processor
-        sin_processor = TrOCRProcessor.from_pretrained(sin_processor_path)
-        sin_model = VisionEncoderDecoderModel.from_pretrained(sin_model_path)
+         # Load the trained model and processor
+        if lang == "si":
+            processor = TrOCRProcessor.from_pretrained(sin_processor_path)
+            model = VisionEncoderDecoderModel.from_pretrained(sin_model_path)
+        elif lang == "en":
+            processor = TrOCRProcessor.from_pretrained(en_processor_path)
+            model = VisionEncoderDecoderModel.from_pretrained(en_model_path)
+        else:
+            raise ValueError(f"Unexpected language {lang}")
+
 
         cropped_images = []
         i = 0
@@ -90,14 +66,14 @@ class SinhalaOCR (OCR):
             batch_images = cropped_images[batch_start:batch_start + batch_size]
 
             # Preprocess the batch of images
-            pixel_values = sin_processor(images=batch_images, return_tensors="pt").pixel_values.to(device)
+            pixel_values = processor(images=batch_images, return_tensors="pt").pixel_values.to(device)
 
             # Perform batch inference
             with torch.no_grad():
-                generated_ids = sin_model.generate(pixel_values)
+                generated_ids = model.generate(pixel_values)
 
             # Decode predictions
-            decoded_texts = sin_processor.batch_decode(generated_ids, skip_special_tokens=True)
+            decoded_texts = processor.batch_decode(generated_ids, skip_special_tokens=True)
 
             # Update the corresponding boxes
             for j, text in enumerate(decoded_texts):
@@ -105,3 +81,40 @@ class SinhalaOCR (OCR):
                 bbox_list[result_index]["text"] = text
 
         return bbox_list
+    
+    def batch_process_cropped_images(self, cropped_images, lang='si', batch_size=10):
+                
+        # Load the trained model and processor
+        if lang == "si":
+            processor = TrOCRProcessor.from_pretrained(sin_processor_path)
+            model = VisionEncoderDecoderModel.from_pretrained(sin_model_path)
+        elif lang == "en":
+            processor = TrOCRProcessor.from_pretrained(en_processor_path)
+            model = VisionEncoderDecoderModel.from_pretrained(en_model_path)
+        else:
+            raise ValueError(f"Unexpected language {lang}")
+
+        all_decoded_text = []
+
+        # Process images in batches
+        i=0
+        for batch_start in range(0, len(cropped_images), batch_size):
+            print(lang,"batch ",i," start ",batch_start ," of ", len(cropped_images))
+            i+=1
+            # Slice the batch
+            batch_images = cropped_images[batch_start:batch_start + batch_size]
+
+            # Preprocess the batch of images
+            pixel_values = processor(images=batch_images, return_tensors="pt").pixel_values.to(device)
+
+            # Perform batch inference
+            with torch.no_grad():
+                generated_ids = model.generate(pixel_values)
+
+            # Decode predictions
+            batch_decoded_texts = processor.batch_decode(generated_ids, skip_special_tokens=True)
+            # print("batch_decoded_texts",len(batch_decoded_texts),batch_decoded_texts)
+            all_decoded_text.extend(batch_decoded_texts)
+        # print("all_decoded_text",all_decoded_text)
+        return all_decoded_text
+
