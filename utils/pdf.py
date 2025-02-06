@@ -4,6 +4,12 @@ import io
 from reportlab.pdfgen import canvas
 from xml.etree import ElementTree as ET
 import tempfile
+import os
+from bs4 import BeautifulSoup
+from reportlab.lib.colors import Color
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfbase import pdfmetrics
+import re
 
 
 class PdfUtils:
@@ -164,6 +170,153 @@ class PdfUtils:
             # Finalize the PDF
             c.save()
             print(f"PDF saved as {output_pdf_path}")
+
+
+
+    def df_to_hocr(df, page_images):
+        """
+        Convert a pytesseract DataFrame (from image_to_data) into an HOCR-formatted HTML string for multiple pages.
+
+        Parameters:
+            df (pd.DataFrame): DataFrame returned by pytesseract.image_to_data.
+            page_images: List of OpenCV images (one per page) used to extract dimensions.
+
+
+        Returns:
+            str: HOCR-formatted HTML content for all pages.
+        """
+        hocr_lines = []
+        hocr_lines.append("<html>")
+        hocr_lines.append("<head>")
+        hocr_lines.append("  <meta http-equiv='Content-Type' content='text/html; charset=utf-8'/>")
+        hocr_lines.append("  <title>OCR output</title>")
+        hocr_lines.append("  <style type='text/css'>")
+        hocr_lines.append("    .ocr_page { position: relative; }")
+        hocr_lines.append("    .ocr_line { position: absolute; }")
+        hocr_lines.append("    .ocrx_word { position: absolute; }")
+        hocr_lines.append("  </style>")
+        hocr_lines.append("</head>")
+        hocr_lines.append("<body>")
+        
+        # Iterate through the unique pages in the DataFrame
+        for page_num in sorted(df['page_num'].unique()):
+            page_height, page_width, _ = page_images[page_num-1].shape
+            hocr_lines.append(
+                f"<div class='ocr_page' id='page_{page_num}' "
+                f"title='bbox 0 0 {page_width} {page_height}; ppageno {page_num - 1}'>"
+            )
+            
+            # Filter DataFrame for this specific page and lines (level == 4)
+            page_df = df[df['page_num'] == page_num]
+            lines_df = page_df[page_df['level'] == 4]
+            
+            for _, line_row in lines_df.iterrows():
+                # Bounding box for the line
+                left, top = int(line_row['left']), int(line_row['top'])
+                right, bottom = left + int(line_row['width']), top + int(line_row['height'])
+                
+                # Line ID
+                line_id = f"line_{int(line_row['page_num'])}_{int(line_row['block_num'])}_{int(line_row['par_num'])}_{int(line_row['line_num'])}"
+                hocr_lines.append(f"  <span class='ocr_line' id='{line_id}' title='bbox {left} {top} {right} {bottom}'>")
+                
+                # Find words within this line
+                words_df = page_df[
+                    (page_df['level'] == 5) & 
+                    (page_df['block_num'] == line_row['block_num']) & 
+                    (page_df['par_num'] == line_row['par_num']) & 
+                    (page_df['line_num'] == line_row['line_num'])
+                ]
+                
+                for _, word_row in words_df.iterrows():
+                    w_left, w_top = int(word_row['left']), int(word_row['top'])
+                    w_right, w_bottom = w_left + int(word_row['width']), w_top + int(word_row['height'])
+                    w_conf = int(word_row['conf'])
+                    w_text = str(word_row['text']).strip()
+                    
+                    word_id = f"word_{int(word_row['word_num'])}"
+                    hocr_lines.append(
+                        f"    <span class='ocrx_word' id='{word_id}' "
+                        f"title='bbox {w_left} {w_top} {w_right} {w_bottom}; x_wconf {w_conf}'>{w_text}</span>"
+                    )
+                
+                hocr_lines.append("  </span>")  # close ocr_line span
+            
+            hocr_lines.append("</div>")  # close ocr_page div
+        
+        hocr_lines.append("</body>")
+        hocr_lines.append("</html>")
+        
+        return "\n".join(hocr_lines)
+    
+
+    def parse_hocr(hocr_content):
+        soup = BeautifulSoup(hocr_content, 'html.parser')
+        pages = []
+
+        for page_div in soup.find_all('div', class_='ocr_page'):
+            page_info = {'words': [], 'page_size': (1024, 768)}  # Default size
+
+            title = page_div.get('title', '')
+            bbox_match = re.search(r'bbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', title)
+            if bbox_match:
+                bbox = [int(coord) for coord in bbox_match.groups()]
+                page_info['page_size'] = (bbox[2], bbox[3])
+
+            for word in page_div.find_all('span', class_='ocrx_word'):
+                title = word.get('title', '')
+                word_bbox_match = re.search(r'bbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', title)
+                if word_bbox_match:
+                    coords = [int(c) for c in word_bbox_match.groups()]
+                    word_text = word.get_text(strip=True)
+                    page_info['words'].append((coords, word_text))
+
+            pages.append(page_info)
+        return pages
+
+
+    def save_image_temp(image, page_num):
+        # Save the image to a temporary file
+        temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=f'_page_{page_num}.png')
+        cv2.imwrite(temp_file.name, image)
+        return temp_file.name
+
+
+    def hocr_to_pdf(hocr_content, output_pdf_path, images=None):
+        font_path = './utils/Iskoola Pota Regular.ttf'
+        pdfmetrics.registerFont(TTFont('iskoolapota', font_path))
+
+        pages = PdfUtils.parse_hocr(hocr_content)
+        c = canvas.Canvas(output_pdf_path)
+        for page_num, page in enumerate(pages):
+            width, height = page['page_size']
+            c.setPageSize((width, height))
+
+            # Handle image
+            if images and page_num < len(images):
+                temp_image_path = PdfUtils.save_image_temp(images[page_num], page_num)
+                c.drawImage(temp_image_path, 0, 0, width=width, height=height)
+                os.remove(temp_image_path)  # Clean up after use
+
+            # Draw each word in the correct position
+            for (left, top, right, bottom), word_text in page['words']:
+                font_size = bottom - top
+                c.setFont("iskoolapota", font_size)
+                c.drawString(left, height - bottom, word_text)
+                c.setFillAlpha(0)
+
+            c.showPage()
+
+        c.save()
+
+
+# # Example usage
+# hocr_file_path = "path/to/your/multipage.hocr"
+# output_pdf_path = "output.pdf"
+# page_images = ["page_1.png", "page_2.png", "page_3.png"]  # Optional images for each page
+
+# hocr_to_pdf(hocr_file_path, output_pdf_path, page_images)
+
+
 
 
 # Example usage

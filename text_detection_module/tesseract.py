@@ -2,6 +2,7 @@ from .detect import DetectText
 import pytesseract
 from pytesseract import Output
 import cv2
+import pandas as pd
 
 class TesseractTextDetect(DetectText):
     def detect_lines(self, doc_img_gray):
@@ -10,6 +11,10 @@ class TesseractTextDetect(DetectText):
 
     def detect_words(self, doc_img_gray):
         return self.__detect_txt(doc_img_gray,"word")
+    
+    def detect_hierarchy(self,doc_img_gray):
+        df = pytesseract.image_to_data(doc_img_gray, output_type=Output.DATAFRAME)
+        return df
     
     @staticmethod
     def __detect_txt(doc_img_gray,type):
