@@ -13,7 +13,7 @@ class TesseractTextDetect(DetectText):
         return self.__detect_txt(doc_img_gray,"word")
     
     def detect_hierarchy(self,doc_img_gray):
-        df = pytesseract.image_to_data(doc_img_gray, output_type=Output.DATAFRAME)
+        df = pytesseract.image_to_data(doc_img_gray,lang="sin+eng", output_type=Output.DATAFRAME)
         return df
     
     @staticmethod

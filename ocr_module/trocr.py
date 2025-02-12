@@ -30,10 +30,10 @@ class TrOCR (OCR):
         """
         
          # Load the trained model and processor
-        if lang == "si":
+        if lang == "sin":
             processor = TrOCRProcessor.from_pretrained(sin_processor_path)
             model = VisionEncoderDecoderModel.from_pretrained(sin_model_path)
-        elif lang == "en":
+        elif lang == "eng":
             processor = TrOCRProcessor.from_pretrained(en_processor_path)
             model = VisionEncoderDecoderModel.from_pretrained(en_model_path)
         else:
@@ -85,10 +85,10 @@ class TrOCR (OCR):
     def batch_process_cropped_images(self, cropped_images, lang='si', batch_size=10):
                 
         # Load the trained model and processor
-        if lang == "si":
+        if lang == "sin":
             processor = TrOCRProcessor.from_pretrained(sin_processor_path)
             model = VisionEncoderDecoderModel.from_pretrained(sin_model_path)
-        elif lang == "en":
+        elif lang == "eng":
             processor = TrOCRProcessor.from_pretrained(en_processor_path)
             model = VisionEncoderDecoderModel.from_pretrained(en_model_path)
         else:
