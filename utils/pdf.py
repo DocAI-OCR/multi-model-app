@@ -10,6 +10,7 @@ from reportlab.lib.colors import Color
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfbase import pdfmetrics
 import re
+import pandas as pd
 
 
 class PdfUtils:
@@ -248,6 +249,54 @@ class PdfUtils:
         
         return "\n".join(hocr_lines)
     
+
+    def ocr_df_to_string(df: pd.DataFrame, output_file: str = "nvnvint_ocr_output.txt") -> None:
+        """
+        Converts a Tesseract OCR DataFrame into a structured text format with clear page separations 
+        and saves the result to a text file.
+
+        Parameters:
+            df (pd.DataFrame): OCR DataFrame with columns: 'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'text'.
+            output_file (str): Path to save the formatted OCR output.
+
+        Returns:
+            None (Saves output to the specified text file)
+        """
+        # Check if required columns exist
+        required_columns = {'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'text'}
+        if not required_columns.issubset(df.columns):
+            raise ValueError(f"DataFrame must contain {required_columns}")
+
+        # Remove empty or NaN text entries
+        df = df.dropna(subset=['text'])
+        df = df[df['text'].str.strip() != '']
+
+        # Initialize output list
+        output_lines = []
+
+        # Group by page, block, paragraph, and line
+        grouped = df.groupby(['page_num', 'block_num', 'par_num', 'line_num'])
+
+        current_page = None
+
+        for (page_num, block_num, par_num, line_num), group in grouped:
+            if page_num != current_page:
+                output_lines.append(f"\n--- Page {page_num} ---")  # Add page separator
+                current_page = page_num
+            
+            # Join words into a single line
+            line_text = ' '.join(group.sort_values("word_num")['text'])
+            output_lines.append(line_text)
+        print(output_lines)
+
+        # Save to file
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write("\n".join(output_lines))
+
+        print(f"OCR output saved to: {output_file}")
+        return "\n".join(output_lines)
+
+
 
     def parse_hocr(hocr_content):
         soup = BeautifulSoup(hocr_content, 'html.parser')
