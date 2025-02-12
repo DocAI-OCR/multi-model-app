@@ -1,28 +1,32 @@
 import os
 from typing import Dict
 from uuid import uuid4
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-
-from worker import celery_app, ocr_task
+from celery import Celery
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000"],  # Replace with specific origin
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"],  # Allow custom headers like X-API-KEY
 )
+
+# Configure Celery client
+RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
+celery_client = Celery("ocr_tasks", broker=RABBITMQ_URL, backend="rpc://")
 
 # Track active WebSockets and in-memory OCR results
 active_websockets: Dict[str, WebSocket] = {}
-ocr_results: Dict[str, bytes] = {}
+ocr_files: Dict[str, bytes] = {}
+ocr_results: Dict[str,str] = {}
 
 
-@app.websocket("/ws_status")
+@app.websocket("/ocr-status")
 async def websocket_endpoint(websocket: WebSocket, task_id: str):
     """
     WebSocket endpoint for real-time task updates.
@@ -41,34 +45,46 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
             del active_websockets[task_id]
 
 
-@app.post("/ocr_pdf_async")
-async def ocr_pdf_async(file: UploadFile = File(...)):
+@app.post("/pdf-to-ocr")
+async def ocr_pdf_async(file: UploadFile = File(...), language: str = Query(...)):
     """
     Endpoint to upload PDF and trigger OCR asynchronously.
     """
+    print("languages at fastapi",language)
     pdf_bytes = await file.read()
     task_id = str(uuid4())
 
-    # Dispatch Celery task
-    ocr_task.delay(pdf_bytes, task_id)
+    # Dispatch Celery task using send_task
+    celery_client.send_task("ocr_task", args=[pdf_bytes, task_id,language])
     print(f"[FastAPI] Dispatched Celery task with task_id={task_id}")
 
     return {"task_id": task_id}
 
 
-@app.post("/notify_task_done")
-async def notify_task_done(task_id: str, file: UploadFile = File(...)):
+@app.post("/task-done")
+async def notify_task_done(
+    task_id: str = Form(...),
+    ocr_result: str = Form(...),
+    file: UploadFile = File(...)
+):
     """
     Endpoint for Celery worker to notify when OCR is done.
     """
+    if not task_id or not ocr_result:
+        raise HTTPException(status_code=400, detail="Missing required parameters")
+    
     pdf_bytes = await file.read()
-    ocr_results[task_id] = pdf_bytes
+    ocr_files[task_id] = pdf_bytes
+    # ocr_results[task_id] = ocr_result
     print(f"[FastAPI] Received OCR result for task_id={task_id}, size={len(pdf_bytes)} bytes")
 
     # Notify via WebSocket if connected
     websocket = active_websockets.get(task_id)
     if websocket:
-        await websocket.send_json({"status": "SUCCESS"})
+        await websocket.send_json({
+            "status": "SUCCESS",
+            "ocr_result": ocr_result
+            })
         print(f"[FastAPI] WebSocket update sent to client (task_id={task_id})")
     else:
         print(f"[FastAPI] No active WebSocket for task_id={task_id}")
@@ -76,25 +92,25 @@ async def notify_task_done(task_id: str, file: UploadFile = File(...)):
     return {"detail": "OK"}
 
 
-@app.get("/ocr_status/{task_id}")
+@app.get("/ocr-status/{task_id}")
 def ocr_status(task_id: str):
     """
     Polling endpoint to check OCR task status.
     """
-    if task_id in ocr_results:
+    if task_id in ocr_files:
         return {"status": "SUCCESS"}
     return {"status": "PENDING"}
 
 
-@app.get("/ocr_result/{task_id}")
+@app.get("/ocr-result/{task_id}")
 def ocr_result(task_id: str):
     """
     Endpoint to download the OCR output PDF.
     """
-    if task_id not in ocr_results:
+    if task_id not in ocr_files:
         raise HTTPException(status_code=404, detail="Result not found")
 
-    pdf_bytes = ocr_results[task_id]
+    pdf_bytes = ocr_files[task_id]
     temp_path = f"/tmp/{uuid4()}.pdf"
     with open(temp_path, "wb") as f:
         f.write(pdf_bytes)
