@@ -15,6 +15,7 @@ services:
     build:
       context: .
       dockerfile: APIDockerfile
+    image: multi-model-app-api:cpu
     container_name: fastapi
     depends_on:
       - rabbitmq
@@ -29,6 +30,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: multi-model-app-worker:cpu
     container_name: celery_worker
     depends_on:
       - rabbitmq
