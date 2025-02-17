@@ -1,0 +1,1 @@
+docker-compose -f docker-compose-from-hub.yml up --build -d
