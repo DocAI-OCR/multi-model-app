@@ -1,8 +1,8 @@
 # Dockerfile (in backend/)
 
-FROM ocr-app-base:latest
+FROM cpu-only-base:latest
 
-WORKDIR /app
+WORKDIR /app 
 
 # Copy the source code
 COPY . /app/
