@@ -6,7 +6,7 @@ from lang_detect_module.lang_detect import EngOrSin
 import os
 import cv2
 
-def multi_model_ocr_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{"lang":"en","model":"trocr"}]):
+def multi_model_ocr_pipeline(pdf_img,languages):
 
     # Preprocess pdf image
     unwarped_img = ImgPreprocess.unwarp(pdf_img)
@@ -22,7 +22,7 @@ def multi_model_ocr_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{
         line_bboxes = tesseract_text_detector.detect_lines(preprocessed_img)  # changeback to detect lines
         if languages[0]["lang"] == "sin":
             ocr_output = sinhala_trocr.batch_process(preprocessed_img,line_bboxes)
-        if languages[0]["lang"] == "en":
+        if languages[0]["lang"] == "eng":
             ocr_output = english_trocr.batch_process(preprocessed_img,line_bboxes)
     
     # bi-lingual
@@ -30,7 +30,7 @@ def multi_model_ocr_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{
         word_bboxes = tesseract_text_detector.detect_words(preprocessed_img)
         lang_classified_bboxes = EngOrSin.classify(preprocessed_img,word_bboxes)
         sin_ocr_output = sinhala_trocr.batch_process(preprocessed_img,lang_classified_bboxes["sin"])
-        en_ocr_output = english_trocr.batch_process(preprocessed_img,lang_classified_bboxes["en"])
+        en_ocr_output = english_trocr.batch_process(preprocessed_img,lang_classified_bboxes["eng"])
         ocr_output = sin_ocr_output + en_ocr_output       
 
     return {
@@ -38,7 +38,7 @@ def multi_model_ocr_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{
         "bbox_text" : ocr_output
     }
 
-def create_selectable_pdf(input,languages=[{"lang":"sin","model":"trocr"},{"lang":"en","model":"trocr"}]):
+def create_selectable_pdf(input,languages=[{"lang":"sin","model":"trocr"},{"lang":"eng","model":"trocr"}]):
     if (input['mode'] == "img"):
         img_dir = input['img_dir']
         os.listdir(img_dir)
@@ -67,7 +67,7 @@ input = {
     "img_dir" : "./test/one_img"
 }
 
-languages=[{"lang":"sin","model":"trocr"}]
+languages=[{"lang":"si","model":"trocr"}]
 
 create_selectable_pdf(input,languages)
 

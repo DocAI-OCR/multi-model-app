@@ -1,0 +1,40 @@
+# version: "3.8"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"   # For Celery
+      - "15672:15672" # RabbitMQ Management UI: http://localhost:15672
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
+
+  api:
+    build:
+      context: .
+      dockerfile: APIDockerfile
+    image: multi-model-app-api:cpu
+    container_name: fastapi
+    depends_on:
+      - rabbitmq
+    ports:
+      - "${FASTAPI_PORT}:${FASTAPI_PORT}"
+    environment:
+      - RABBITMQ_URL=${RABBITMQ_URL}
+      - FASTAPI_HOST=${FASTAPI_HOST}
+      - FASTAPI_PORT=${FASTAPI_PORT}
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: multi-model-app-worker:cpu
+    container_name: celery_worker
+    depends_on:
+      - rabbitmq
+    environment:
+      - RABBITMQ_URL=${RABBITMQ_URL}
+      - CELERY_LOGLEVEL=${CELERY_LOGLEVEL}
+    command: celery -A worker.celery_app worker --loglevel=${CELERY_LOGLEVEL} > celery_logs.txt 2>&1

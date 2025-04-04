@@ -1,0 +1,16 @@
+# base.Dockerfile
+FROM python:3.12.5-slim
+
+WORKDIR /app
+# Install OpenCV dependencies, Tesseract, and other required libraries
+RUN apt-get update && apt-get install -y \
+    libgl1 \
+    libglib2.0-0 \
+    tesseract-ocr \
+    tesseract-ocr-sin \
+    libtesseract-dev \
+    poppler-utils
+    
+# Copy requirements and install dependencies
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt

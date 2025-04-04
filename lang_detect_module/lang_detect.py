@@ -2,7 +2,6 @@ from abc import ABC,abstractmethod
 import torch
 from torchvision import transforms
 from PIL import Image
-from lang_detect_module.classifier import TextLanguageClassifier
 class LangDetect(ABC):
     
     @abstractmethod
@@ -19,12 +18,12 @@ class EngOrSin(LangDetect):
     def detect_language(word_img):
         # inference model
         # To be implemented
-        return "sin" # or "en"
+        return "sin" # or "eng"
     
     def classify(page_img,bboxes):
         return {
             "sin" : [], #list of dictionaries with key bbox
-            "en" : []   #list of dictionaries with key bbox
+            "eng" : []   #list of dictionaries with key bbox
         }
     
 
@@ -42,7 +41,7 @@ class EngOrSin(LangDetect):
                 If None, it will be set to 'cuda' if available, else 'cpu'.
         
         Returns:
-            List[str]: A list of predicted language codes corresponding to each image ("en" for English, "si" for Sinhala).
+            List[str]: A list of predicted language codes corresponding to each image ("eng" for English, "sin" for Sinhala).
         """
         # Set the device if not provided
         if device is None:
@@ -50,8 +49,8 @@ class EngOrSin(LangDetect):
         
         # Load the model if not provided
         if model is None:
-            model_path = './lang_detect_module/models/Copy of language_detect_model.pth'
-            model = torch.load(model_path, map_location=device)
+            model_path = './lang_detect_module/models/new/language_detect_model_scripted.pt'
+            model = torch.jit.load(model_path, map_location=device)
             model.eval()
         
         # Define the same transform used during training
@@ -75,7 +74,7 @@ class EngOrSin(LangDetect):
                 outputs = model(batch_tensor)
                 # Get predicted class indices
                 _, preds = torch.max(outputs, dim=1)
-                #   0 -> English ("en"), 1 -> Sinhala ("si")
+                #   0 -> English ("eng"), 1 -> Sinhala ("sin")
                 for pred in preds:
-                    predictions.append("en" if pred.item() == 0 else "si")
+                    predictions.append("eng" if pred.item() == 0 else "sin")
         return predictions

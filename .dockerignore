@@ -1,0 +1,5 @@
+venv/
+linux_venv/
+misc/
+test/
+ocr_module/models/
