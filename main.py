@@ -1,18 +1,33 @@
 import os
 from typing import Dict
 from uuid import uuid4
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query,Depends,Security
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from celery import Celery
 from utils.cache import DiskCache
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.errors import RateLimitExceeded
 
 app = FastAPI()
+limiter = Limiter(key_func=get_remote_address)  # limits based on client IP
+app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Rate limit exceeded. Please try again later."},
+    )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000/*"], 
+    allow_origins=["http://localhost:3000/*"],
     allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
 
 
@@ -20,7 +35,6 @@ app.add_middleware(
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
 celery_client = Celery("ocr_tasks", broker=RABBITMQ_URL, backend="rpc://")
 
-# Track active WebSockets and in-memory OCR results
 active_websockets: Dict[str, WebSocket] = {}
 
 @app.websocket("/ocr-status")
@@ -28,9 +42,6 @@ async def websocket_endpoint(
     websocket: WebSocket, 
     task_id: str = Query(...),
     ):
-    """
-    WebSocket endpoint for real-time task updates.
-    """
     await websocket.accept()
     active_websockets[task_id] = websocket
     print(f"[WebSocket] Client connected for task_id={task_id}")
@@ -46,6 +57,7 @@ async def websocket_endpoint(
 
 
 @app.post("/pdf-to-ocr")
+@limiter.limit("5/minute") 
 async def ocr_pdf_async(
     file: UploadFile = File(...), 
     language: str = Query(...),
@@ -65,6 +77,7 @@ async def ocr_pdf_async(
 
 
 @app.post("/task-done")
+# @limiter.limit("10/minute")
 async def notify_task_done(
     task_id: str = Form(...),
     ocr_result: str = Form(...),
@@ -95,6 +108,7 @@ async def notify_task_done(
 
 
 @app.get("/ocr-status/{task_id}")
+@limiter.limit("20/minute")
 def ocr_status(
     task_id: str,
     ):
@@ -107,6 +121,7 @@ def ocr_status(
 
 
 @app.get("/ocr-result/{task_id}")
+@limiter.limit("5/minute") 
 def ocr_result(
     task_id: str,
     ):
