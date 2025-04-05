@@ -2,35 +2,19 @@ import os
 from typing import Dict
 from uuid import uuid4
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query,Depends,Security
-from fastapi.security.api_key import APIKeyHeader
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from celery import Celery
 from utils.cache import DiskCache
 
-
-API_KEY = os.getenv("API_KEY")  
-API_KEY_NAME = "X-API-Key"
-
-api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
-
-def verify_api_key(api_key: str = Security(api_key_header)):
-    if api_key != API_KEY:
-        raise HTTPException(
-            status_code=403,
-            detail="Invalid or missing API Key",
-        )
-    return api_key
-
-
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],  # Allow custom headers like X-API-KEY
+    allow_origins=["http://localhost:3000/*"], 
+    allow_methods=["GET", "POST"],
 )
+
 
 # Configure Celery client
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
@@ -42,8 +26,8 @@ active_websockets: Dict[str, WebSocket] = {}
 @app.websocket("/ocr-status")
 async def websocket_endpoint(
     websocket: WebSocket, 
-    task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    task_id: str = Query(...),
+    ):
     """
     WebSocket endpoint for real-time task updates.
     """
@@ -65,7 +49,7 @@ async def websocket_endpoint(
 async def ocr_pdf_async(
     file: UploadFile = File(...), 
     language: str = Query(...),
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Endpoint to upload PDF and trigger OCR asynchronously.
     """
@@ -85,8 +69,7 @@ async def notify_task_done(
     task_id: str = Form(...),
     ocr_result: str = Form(...),
     file: UploadFile = File(...),
-    api_key: str = Depends(verify_api_key)
-):
+    ):
     """
     Endpoint for Celery worker to notify when OCR is done.
     """
@@ -114,7 +97,7 @@ async def notify_task_done(
 @app.get("/ocr-status/{task_id}")
 def ocr_status(
     task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Polling endpoint to check OCR task status.
     """
@@ -126,12 +109,12 @@ def ocr_status(
 @app.get("/ocr-result/{task_id}")
 def ocr_result(
     task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Endpoint to download the OCR output PDF.
     """
     result = DiskCache.get_record(task_id)
-    if result:
+    if not result:
         raise HTTPException(status_code=404, detail="Result not found")
 
     pdf_bytes = result["pdf_bytes"]
