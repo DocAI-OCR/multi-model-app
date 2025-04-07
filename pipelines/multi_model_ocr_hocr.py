@@ -2,6 +2,7 @@ from utils.img import ImgPreprocess
 from text_detection_module.tesseract import TesseractTextDetect
 from ocr_module.ocr_factory import OCRFactory
 from utils.pdf import PdfUtils
+from utils.hocr import HocrHelper
 from lang_detect_module.lang_detect import EngOrSin
 import os
 import cv2
@@ -9,10 +10,13 @@ from PIL import Image
 import pandas as pd
 import numpy as np
 from pdf2image import convert_from_path
-import os
+from dotenv import load_dotenv
+
+load_dotenv()
+default_dpi = os.getenv("DPI")
 
 class MultiModelOCR:
-    def single_page_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{"lang":"eng","model":"trocr"}],padding=2):
+    def single_page_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{"lang":"eng","model":"trocr"}],padding=10):
         
         tesseract_text_detector = TesseractTextDetect()
 
@@ -75,7 +79,7 @@ class MultiModelOCR:
         else:
 
             predicted_languages = EngOrSin.batch_detect_language(all_word_images)
-            print("predicted_languages: ",predicted_languages)
+            # print("predicted_languages: ",predicted_languages)
 
             for i, lang in enumerate(predicted_languages):
                 if lang == "eng":
@@ -87,9 +91,9 @@ class MultiModelOCR:
                     # sinhala_images.append(cv2.cvtColor(np.array(all_word_images[i]), cv2.COLOR_RGB2BGR))
                 else:
                     raise ValueError (f"Invalid value for language {lang}")
-            print("english_indices",len(english_indices),len(english_images))
-            print("sinhala_indices",len(sinhala_indices),len(sinhala_images))
-            print("all_word_indices",len(all_word_indices),len(all_word_images))
+            # print("english_indices",len(english_indices),len(english_images))
+            # print("sinhala_indices",len(sinhala_indices),len(sinhala_images))
+            # print("all_word_indices",len(all_word_indices),len(all_word_images))
         ocr_models = {}
         for i in languages:
             lang = i["lang"]
@@ -114,34 +118,30 @@ class MultiModelOCR:
             # print("sinhala_texts",sinhala_texts)
             for idx, text in zip(sinhala_indices, sinhala_texts):
                 df.at[idx, 'text'] = text
+       
+        df = df.drop(df[(df['level'] == 5) & (df['conf'] < 5)].index)
 
-        return df,preprocessed_img
+        return df,preprocessed_img_pil
 
 
     def multi_page_pipeline(page_images,languages,output_type='pdf',output_pdf_path="ocr_output.pdf"):
-        whole_ocr_df = None
+        page_hocrs_list = []
+        page_ocr_df_list = []
         preprocessed_page_images = []
 
         for img_num,page_image in enumerate(page_images):
             page_ocr_df,preprocessed_page_image = MultiModelOCR.single_page_pipeline(pdf_img=page_image,languages=languages)
-
-            page_ocr_df['whole_ocr_df'] = img_num + 1
-            if whole_ocr_df is None:
-                whole_ocr_df = page_ocr_df
-            else:
-                pd.concat([whole_ocr_df,page_ocr_df],ignore_index=True)
-                
-
+            page_ocr_df_list.append(page_ocr_df)
+            page_hocr_output = PdfUtils.df_to_hocr(page_ocr_df)
+            # print("page_hocr_output",page_hocr_output)
+            page_hocrs_list.append(page_hocr_output)
             preprocessed_page_images.append(preprocessed_page_image)
         
-        if output_type == 'df':
-            return whole_ocr_df
-        elif output_type == 'hocr':
-            return PdfUtils.df_to_hocr(whole_ocr_df,preprocessed_page_images)
+        if output_type == 'hocr':
+            return page_hocrs_list,preprocessed_page_images
         elif output_type == 'pdf':
-            hocr_output = PdfUtils.df_to_hocr(whole_ocr_df,preprocessed_page_images)
-            PdfUtils.hocr_to_pdf(hocr_output,output_pdf_path,preprocessed_page_images)
-            return PdfUtils.ocr_df_to_string(whole_ocr_df)
+            HocrHelper.hocr_to_pdf(page_hocrs_list, preprocessed_page_images, output_pdf_path)
+            return PdfUtils.ocr_df_to_string(page_ocr_df_list)
 
     def ocr_pdf_file(input_pdf_path, languages):
         models ={
@@ -158,7 +158,7 @@ class MultiModelOCR:
             })
 
         # Convert PDF to list of page images using pdf2image
-        page_images = convert_from_path(input_pdf_path, dpi=300)
+        page_images = convert_from_path(input_pdf_path, dpi=default_dpi)
         
         # Convert PIL images to OpenCV format (numpy arrays)
         opencv_images = [cv2.cvtColor(np.array(page), cv2.COLOR_RGB2BGR) for page in page_images]
