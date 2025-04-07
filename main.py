@@ -25,7 +25,7 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000/*"],
+    allow_origins=["http://localhost:3000"], 
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -37,11 +37,21 @@ celery_client = Celery("ocr_tasks", broker=RABBITMQ_URL, backend="rpc://")
 
 active_websockets: Dict[str, WebSocket] = {}
 
+# Track active tasks
+active_task_ids =[]
+
 @app.websocket("/ocr-status")
 async def websocket_endpoint(
     websocket: WebSocket, 
     task_id: str = Query(...),
     ):
+    """
+    WebSocket endpoint for real-time task updates.
+    """
+    if task_id not in active_task_ids:
+        await websocket.close(code=1008)  # Policy violation
+        return
+    
     await websocket.accept()
     active_websockets[task_id] = websocket
     print(f"[WebSocket] Client connected for task_id={task_id}")
@@ -59,6 +69,7 @@ async def websocket_endpoint(
 @app.post("/pdf-to-ocr")
 @limiter.limit("5/minute") 
 async def ocr_pdf_async(
+    request: Request,
     file: UploadFile = File(...), 
     language: str = Query(...),
     ):
@@ -71,6 +82,7 @@ async def ocr_pdf_async(
 
     # Dispatch Celery task using send_task
     celery_client.send_task("ocr_task", args=[pdf_bytes, task_id,language])
+    active_task_ids.append(task_id)
     print(f"[FastAPI] Dispatched Celery task with task_id={task_id}")
 
     return {"task_id": task_id}
@@ -79,6 +91,7 @@ async def ocr_pdf_async(
 @app.post("/task-done")
 # @limiter.limit("10/minute")
 async def notify_task_done(
+    request: Request,
     task_id: str = Form(...),
     ocr_result: str = Form(...),
     file: UploadFile = File(...),
@@ -104,12 +117,17 @@ async def notify_task_done(
     else:
         print(f"[FastAPI] No active WebSocket for task_id={task_id}")
 
+    try:
+        active_task_ids.remove(task_id)
+    except ValueError:
+        pass
     return {"detail": "OK"}
 
 
 @app.get("/ocr-status/{task_id}")
 @limiter.limit("20/minute")
 def ocr_status(
+    request: Request,
     task_id: str,
     ):
     """
@@ -117,12 +135,15 @@ def ocr_status(
     """
     if DiskCache.get_record(task_id):
         return {"status": "SUCCESS"}
-    return {"status": "PENDING"}
+    if task_id in active_task_ids:
+        return {"status": "PENDING"}
+    return  {"status": "EXPIRED"}
 
 
 @app.get("/ocr-result/{task_id}")
 @limiter.limit("5/minute") 
 def ocr_result(
+    request: Request,
     task_id: str,
     ):
     """
