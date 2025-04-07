@@ -1,52 +1,57 @@
 import os
 from typing import Dict
 from uuid import uuid4
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query,Depends,Security
-from fastapi.security.api_key import APIKeyHeader
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from celery import Celery
 from utils.cache import DiskCache
-
-
-API_KEY = os.getenv("API_KEY")  
-API_KEY_NAME = "X-API-Key"
-
-api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
-
-def verify_api_key(api_key: str = Security(api_key_header)):
-    if api_key != API_KEY:
-        raise HTTPException(
-            status_code=403,
-            detail="Invalid or missing API Key",
-        )
-    return api_key
-
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.errors import RateLimitExceeded
 
 app = FastAPI()
+limiter = Limiter(key_func=get_remote_address)  # limits based on client IP
+app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Rate limit exceeded. Please try again later."},
+    )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],  # Allow custom headers like X-API-KEY
+    allow_origins=["http://localhost:3000"], 
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
+
 
 # Configure Celery client
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
 celery_client = Celery("ocr_tasks", broker=RABBITMQ_URL, backend="rpc://")
 
-# Track active WebSockets and in-memory OCR results
 active_websockets: Dict[str, WebSocket] = {}
+
+# Track active tasks
+active_task_ids =[]
 
 @app.websocket("/ocr-status")
 async def websocket_endpoint(
     websocket: WebSocket, 
-    task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    task_id: str = Query(...),
+    ):
     """
     WebSocket endpoint for real-time task updates.
     """
+    if task_id not in active_task_ids:
+        await websocket.close(code=1008)  # Policy violation
+        return
+    
     await websocket.accept()
     active_websockets[task_id] = websocket
     print(f"[WebSocket] Client connected for task_id={task_id}")
@@ -62,10 +67,12 @@ async def websocket_endpoint(
 
 
 @app.post("/pdf-to-ocr")
+@limiter.limit("5/minute") 
 async def ocr_pdf_async(
+    request: Request,
     file: UploadFile = File(...), 
     language: str = Query(...),
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Endpoint to upload PDF and trigger OCR asynchronously.
     """
@@ -75,18 +82,20 @@ async def ocr_pdf_async(
 
     # Dispatch Celery task using send_task
     celery_client.send_task("ocr_task", args=[pdf_bytes, task_id,language])
+    active_task_ids.append(task_id)
     print(f"[FastAPI] Dispatched Celery task with task_id={task_id}")
 
     return {"task_id": task_id}
 
 
 @app.post("/task-done")
+# @limiter.limit("10/minute")
 async def notify_task_done(
+    request: Request,
     task_id: str = Form(...),
     ocr_result: str = Form(...),
     file: UploadFile = File(...),
-    api_key: str = Depends(verify_api_key)
-):
+    ):
     """
     Endpoint for Celery worker to notify when OCR is done.
     """
@@ -108,30 +117,40 @@ async def notify_task_done(
     else:
         print(f"[FastAPI] No active WebSocket for task_id={task_id}")
 
+    try:
+        active_task_ids.remove(task_id)
+    except ValueError:
+        pass
     return {"detail": "OK"}
 
 
 @app.get("/ocr-status/{task_id}")
+@limiter.limit("20/minute")
 def ocr_status(
+    request: Request,
     task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Polling endpoint to check OCR task status.
     """
     if DiskCache.get_record(task_id):
         return {"status": "SUCCESS"}
-    return {"status": "PENDING"}
+    if task_id in active_task_ids:
+        return {"status": "PENDING"}
+    return  {"status": "EXPIRED"}
 
 
 @app.get("/ocr-result/{task_id}")
+@limiter.limit("5/minute") 
 def ocr_result(
+    request: Request,
     task_id: str,
-    api_key: str = Depends(verify_api_key)):
+    ):
     """
     Endpoint to download the OCR output PDF.
     """
     result = DiskCache.get_record(task_id)
-    if result:
+    if not result:
         raise HTTPException(status_code=404, detail="Result not found")
 
     pdf_bytes = result["pdf_bytes"]

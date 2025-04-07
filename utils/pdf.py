@@ -11,6 +11,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfbase import pdfmetrics
 import re
 import pandas as pd
+import numpy as np
 
 
 class PdfUtils:
@@ -174,126 +175,133 @@ class PdfUtils:
 
 
 
-    def df_to_hocr(df, page_images):
+    def union_bbox(df_subset):
         """
-        Convert a pytesseract DataFrame (from image_to_data) into an HOCR-formatted HTML string for multiple pages.
+        Given a DataFrame (or subset) with columns left, top, width, height,
+        return the union bounding box as (min_left, min_top, max_right, max_bottom).
+        """
+        min_left = int(df_subset["left"].min())
+        min_top = int(df_subset["top"].min())
+        max_right = int((df_subset["left"] + df_subset["width"]).max())
+        max_bottom = int((df_subset["top"] + df_subset["height"]).max())
+        return min_left, min_top, max_right, max_bottom
 
+    def df_to_hocr(df, page_image="", scan_res="300 300", extra_line_attrs=None):
+        """
+        Convert a DataFrame of Tesseract OCR output into an hOCR string.
+        
+        Expected DataFrame columns: 
+        level, page_num, block_num, par_num, line_num, word_num,
+        left, top, width, height, conf, text
+
+        The function computes the union bbox for each region (page, block, paragraph, line)
+        and uses a supplied dictionary for extra line attributes (like baseline, x_size, etc.).
+        
         Parameters:
-            df (pd.DataFrame): DataFrame returned by pytesseract.image_to_data.
-            page_images: List of OpenCV images (one per page) used to extract dimensions.
-
-
+        - df: The OCR DataFrame.
+        - page_image: String for the page image path (to be inserted in the page title).
+        - scan_res: A string (e.g. "70 70") for the scan resolution.
+        - extra_line_attrs: Optional dict with keys = (page, block, par, line)
+            and values = extra attribute string (for example, 
+            "baseline 0 -15; x_size 81; x_descenders 15; x_ascenders 14").
+            If not provided, a default value is used.
+            
         Returns:
-            str: HOCR-formatted HTML content for all pages.
+        A string containing the complete hOCR output.
         """
+        # Default extra attributes for a line if not provided
+        default_line_attrs = "baseline 0 -12; x_size 46; x_descenders 12; x_ascenders 12"
+        
+        # Make sure the dataframe is sorted by the hierarchy
+        df_sorted = df.sort_values(by=["page_num", "block_num", "par_num", "line_num", "word_num"])
+        
         hocr_lines = []
-        hocr_lines.append("<html>")
-        hocr_lines.append("<head>")
-        hocr_lines.append("  <meta http-equiv='Content-Type' content='text/html; charset=utf-8'/>")
-        hocr_lines.append("  <title>OCR output</title>")
-        hocr_lines.append("  <style type='text/css'>")
-        hocr_lines.append("    .ocr_page { position: relative; }")
-        hocr_lines.append("    .ocr_line { position: absolute; }")
-        hocr_lines.append("    .ocrx_word { position: absolute; }")
-        hocr_lines.append("  </style>")
-        hocr_lines.append("</head>")
-        hocr_lines.append("<body>")
+        # hOCR header
+        hocr_lines.append('<?xml version="1.0" encoding="UTF-8"?>')
+        hocr_lines.append('<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"')
+        hocr_lines.append('    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">')
+        hocr_lines.append('<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">')
+        hocr_lines.append(' <head>')
+        hocr_lines.append('  <title></title>')
+        hocr_lines.append('  <meta http-equiv="Content-Type" content="text/html;charset=utf-8"/>')
+        hocr_lines.append("  <meta name='ocr-system' content='tesseract v5.5.0.20241111' />")
+        hocr_lines.append("  <meta name='ocr-capabilities' content='ocr_page ocr_carea ocr_par ocr_line ocrx_word ocrp_dir ocrp_lang ocrp_wconf'/>")
+        hocr_lines.append(' </head>')
+        hocr_lines.append(' <body>')
         
-        # Iterate through the unique pages in the DataFrame
-        for page_num in sorted(df['page_num'].unique()):
-            page_height, page_width, _ = page_images[page_num-1].shape
-            hocr_lines.append(
-                f"<div class='ocr_page' id='page_{page_num}' "
-                f"title='bbox 0 0 {page_width} {page_height}; ppageno {page_num - 1}'>"
-            )
+        # Process pages
+        for page, df_page in df_sorted.groupby("page_num"):
+            # For the page, use the union over all rows
+            page_bbox = PdfUtils.union_bbox(df_page)
+            # Note: the sample page title includes an image path and scan_res.
+            hocr_lines.append(f"  <div class='ocr_page' id='page_{page}' title='image \"{page_image}\"; bbox {page_bbox[0]} {page_bbox[1]} {page_bbox[2]} {page_bbox[3]}; ppageno {page-1}; scan_res {scan_res}'>")
             
-            # Filter DataFrame for this specific page and lines (level == 4)
-            page_df = df[df['page_num'] == page_num]
-            lines_df = page_df[page_df['level'] == 4]
-            
-            for _, line_row in lines_df.iterrows():
-                # Bounding box for the line
-                left, top = int(line_row['left']), int(line_row['top'])
-                right, bottom = left + int(line_row['width']), top + int(line_row['height'])
+            # Process blocks within the page
+            for block, df_block in df_page.groupby("block_num"):
+                block_bbox = PdfUtils.union_bbox(df_block)
+                hocr_lines.append(f"   <div class='ocr_carea' id='block_{page}_{block}' title=\"bbox {block_bbox[0]} {block_bbox[1]} {block_bbox[2]} {block_bbox[3]}\">")
                 
-                # Line ID
-                line_id = f"line_{int(line_row['page_num'])}_{int(line_row['block_num'])}_{int(line_row['par_num'])}_{int(line_row['line_num'])}"
-                hocr_lines.append(f"  <span class='ocr_line' id='{line_id}' title='bbox {left} {top} {right} {bottom}'>")
-                
-                # Find words within this line
-                words_df = page_df[
-                    (page_df['level'] == 5) & 
-                    (page_df['block_num'] == line_row['block_num']) & 
-                    (page_df['par_num'] == line_row['par_num']) & 
-                    (page_df['line_num'] == line_row['line_num'])
-                ]
-                
-                for _, word_row in words_df.iterrows():
-                    w_left, w_top = int(word_row['left']), int(word_row['top'])
-                    w_right, w_bottom = w_left + int(word_row['width']), w_top + int(word_row['height'])
-                    w_conf = int(word_row['conf'])
-                    w_text = str(word_row['text']).strip()
+                # Process paragraphs within the block
+                for par, df_par in df_block.groupby("par_num"):
+                    par_bbox = PdfUtils.union_bbox(df_par)
+                    hocr_lines.append(f"    <p class='ocr_par' id='par_{page}_{block}_{par}' lang='sin' title=\"bbox {par_bbox[0]} {par_bbox[1]} {par_bbox[2]} {par_bbox[3]}\">")
                     
-                    word_id = f"word_{int(word_row['word_num'])}"
-                    hocr_lines.append(
-                        f"    <span class='ocrx_word' id='{word_id}' "
-                        f"title='bbox {w_left} {w_top} {w_right} {w_bottom}; x_wconf {w_conf}'>{w_text}</span>"
-                    )
-                
-                hocr_lines.append("  </span>")  # close ocr_line span
-            
-            hocr_lines.append("</div>")  # close ocr_page div
-        
-        hocr_lines.append("</body>")
+                    # Initialize a global word counter for this page (to number words as in sample)
+                    word_counter = 1
+                    
+                    # Process lines within the paragraph (using rows with level==4)
+                    for line, df_line in df_par.groupby("line_num"):
+                        line_bbox = PdfUtils.union_bbox(df_line)
+                        key = (page, block, par, line)
+                        line_attrs = extra_line_attrs.get(key, default_line_attrs) if extra_line_attrs else default_line_attrs
+                        hocr_lines.append(f"     <span class='ocr_line' id='line_{page}_{block}_{par}_{line}' title=\"bbox {line_bbox[0]} {line_bbox[1]} {line_bbox[2]} {line_bbox[3]}; {line_attrs}\">")
+                        
+                        # Process words (rows where level==5) in this line
+                        df_words = df_line[df_line["level"] == 5]
+                        for _, word in df_words.iterrows():
+                            w_left = int(word["left"])
+                            w_top = int(word["top"])
+                            w_right = w_left + int(word["width"])
+                            w_bottom = w_top + int(word["height"])
+                            conf_val = float(word["conf"])
+                            conf_int = int(round(conf_val)) if conf_val > 0 else 0
+                            text = word["text"] if pd.notna(word["text"]) else ""
+                            hocr_lines.append(f"      <span class='ocrx_word' id='word_{page}_{word_counter}' title='bbox {w_left} {w_top} {w_right} {w_bottom}; x_wconf {conf_int}'>{text}</span>")
+                            word_counter += 1
+                        hocr_lines.append("     </span>")  # close line
+                    hocr_lines.append("    </p>")  # close paragraph
+                hocr_lines.append("   </div>")  # close block
+            hocr_lines.append("  </div>")  # close page
+        hocr_lines.append(" </body>")
         hocr_lines.append("</html>")
         
         return "\n".join(hocr_lines)
-    
 
-    def ocr_df_to_string(df: pd.DataFrame, output_file: str = "nvnvint_ocr_output.txt") -> None:
-        """
-        Converts a Tesseract OCR DataFrame into a structured text format with clear page separations 
-        and saves the result to a text file.
+    def ocr_df_to_string(dfs_list: list) -> None:
 
-        Parameters:
-            df (pd.DataFrame): OCR DataFrame with columns: 'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'text'.
-            output_file (str): Path to save the formatted OCR output.
-
-        Returns:
-            None (Saves output to the specified text file)
-        """
-        # Check if required columns exist
-        required_columns = {'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'text'}
-        if not required_columns.issubset(df.columns):
-            raise ValueError(f"DataFrame must contain {required_columns}")
-
-        # Remove empty or NaN text entries
-        df = df.dropna(subset=['text'])
-        df = df[df['text'].str.strip() != '']
-
-        # Initialize output list
         output_lines = []
+        for page_num,df in enumerate(dfs_list):
+            # Check if required columns exist
+            required_columns = {'block_num', 'par_num', 'line_num', 'word_num', 'text'}
+            if not required_columns.issubset(df.columns):
+                raise ValueError(f"DataFrame must contain {required_columns}")
 
-        # Group by page, block, paragraph, and line
-        grouped = df.groupby(['page_num', 'block_num', 'par_num', 'line_num'])
+            # Remove empty or NaN text entries
+            df = df.dropna(subset=['text'])
+            df = df[df['text'].str.strip() != '']
 
-        current_page = None
+            # Group by page, block, paragraph, and line
+            grouped = df.groupby(['block_num', 'par_num', 'line_num'])
 
-        for (page_num, block_num, par_num, line_num), group in grouped:
-            if page_num != current_page:
-                output_lines.append(f"\n--- Page {page_num} ---")  # Add page separator
-                current_page = page_num
-            
-            # Join words into a single line
-            line_text = ' '.join(group.sort_values("word_num")['text'])
-            output_lines.append(line_text)
-        print(output_lines)
-
-        # Save to file
-        with open(output_file, "w", encoding="utf-8") as f:
-            f.write("\n".join(output_lines))
-
-        print(f"OCR output saved to: {output_file}")
+            current_page = None
+            output_lines.append(f"\n------ Page {page_num+1} ------\n")
+            for (block_num, par_num, line_num), group in grouped:
+                
+                # Join words into a single line
+                words = group.sort_values("word_num")['text']
+                line_text = ' '.join([x.strip() for x in words])
+                output_lines.append(line_text)
+            # print(output_lines)
         return "\n".join(output_lines)
 
 
@@ -330,7 +338,7 @@ class PdfUtils:
         return temp_file.name
 
 
-    def hocr_to_pdf(hocr_content, output_pdf_path, images=None):
+    def hocr_to_pdf(page_hocrs_list, output_pdf_path, images=None):
         font_path = './utils/Iskoola Pota Regular.ttf'
         pdfmetrics.registerFont(TTFont('iskoolapota', font_path))
 

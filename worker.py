@@ -4,8 +4,8 @@ from uuid import uuid4
 import tempfile
 from celery import Celery
 from pipelines.multi_model_ocr_hocr import MultiModelOCR
-
-API_KEY = os.getenv("API_KEY")
+import logging
+logger = logging.getLogger(__name__)
 # Configure Celery
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
 celery_app = Celery("ocr_tasks", broker=RABBITMQ_URL, backend="rpc://")
@@ -41,9 +41,7 @@ def ocr_task(self, pdf_bytes: bytes, task_id: str,language: str):
 
         # 4. Notify FastAPI about task completion
         callback_url = "http://api:8000/task-done"
-        headers = {
-            "X-API-Key": API_KEY
-        }
+
         data = {
             "task_id": task_id,
             "ocr_result": ocr_text
@@ -57,10 +55,10 @@ def ocr_task(self, pdf_bytes: bytes, task_id: str,language: str):
             )
         }
 
-        response = requests.post(callback_url, data=data, files=files, headers=headers, timeout=30)
+        response = requests.post(callback_url, data=data, files=files, timeout=30)
         response.raise_for_status()
         print(f"[Celery] Successfully notified FastAPI for task_id={task_id}")
 
     except Exception as e:
-        print(f"[Celery] Error in OCR task for task_id={task_id}: {e}")
+        logger.exception(f"[Celery] Task failed: {e}")
         self.retry(exc=e)  # Retry the task in case of failure
