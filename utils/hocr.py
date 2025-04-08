@@ -32,10 +32,6 @@ class HocrHelper:
         dpi = default_dpi
         for image,page_hocr in zip(page_images,page_hocrs_list):
             w, h = image.size
-            try:
-                dpi = image.info['dpi'][0]
-            except:
-                pass
             width = w * 72 / dpi
             height = h * 72 / dpi
             pdf.setPageSize((width, height))
@@ -64,16 +60,19 @@ class HocrHelper:
                 rawtext = word.text_content().strip()
                 if rawtext == '':
                     continue
-                font_width = pdf.stringWidth(rawtext, 'Iskoola_Pota', 8)
-                if font_width <= 0:
-                    continue
                 box = p1.search(word.attrib['title']).group(1).split()
                 box = [float(i) for i in box]
                 b = HocrHelper.b_cal(baseline,
                             (box[0] + box[2]) / 2 - linebox[0]) + linebox[3]
                 text = pdf.beginText()
                 text.setTextRenderMode(3) 
-                text.setFont('Iskoola_Pota', 8)
+                font_size = ((box[3] - box[1]) * 72 / dpi) * 0.7
+                text.setFont('Iskoola_Pota', font_size)
+
+                font_width = pdf.stringWidth(rawtext, 'Iskoola_Pota', font_size)
+                if font_width <= 0:
+                    continue
+
                 text.setTextOrigin(box[0] * 72 / dpi, height - b * 72 / dpi)
                 box_width = (box[2] - box[0]) * 72 / dpi
                 text.setHorizScale(100.0 * box_width / font_width)
