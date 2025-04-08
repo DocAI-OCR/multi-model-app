@@ -24,8 +24,9 @@ class MultiModelOCR:
         unwarped_img = ImgPreprocess.unwarp(pdf_img)
         #binary threshould
         # grayscale_image = cv2.cvtColor(unwarped_img, cv2.COLOR_BGR2GRAY)
-        preprocessed_img = unwarped_img
-        preprocessed_img_pil =  Image.fromarray(preprocessed_img)
+        #TODO
+        preprocessed_img = pdf_img
+        preprocessed_img_pil =  pdf_img # Image.fromarray(preprocessed_img)
         img_width, img_height = preprocessed_img_pil.size
 
         
@@ -132,7 +133,7 @@ class MultiModelOCR:
         for img_num,page_image in enumerate(page_images):
             page_ocr_df,preprocessed_page_image = MultiModelOCR.single_page_pipeline(pdf_img=page_image,languages=languages)
             page_ocr_df_list.append(page_ocr_df)
-            page_hocr_output = PdfUtils.df_to_hocr(page_ocr_df)
+            page_hocr_output = PdfUtils.df_to_hocr(df=page_ocr_df, scan_res=f"{default_dpi}_{default_dpi}")
             # print("page_hocr_output",page_hocr_output)
             page_hocrs_list.append(page_hocr_output)
             preprocessed_page_images.append(preprocessed_page_image)
@@ -168,7 +169,7 @@ class MultiModelOCR:
         output_pdf_path = f"{base_name}_OCRed.pdf"
 
         # Call the multi_page_pipeline with the page images
-        ocr_text= MultiModelOCR.multi_page_pipeline(opencv_images, languages=lang_and_model, output_type='pdf', output_pdf_path=output_pdf_path)
+        ocr_text= MultiModelOCR.multi_page_pipeline(page_images, languages=lang_and_model, output_type='pdf', output_pdf_path=output_pdf_path)
 
         return output_pdf_path,ocr_text
         
