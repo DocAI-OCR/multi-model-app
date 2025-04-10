@@ -1,6 +1,6 @@
 # Dockerfile (in backend/)
 
-FROM cpu-only-base:latest
+FROM cpu-only-base:best
 
 WORKDIR /app 
 
