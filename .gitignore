@@ -132,10 +132,13 @@ celerybeat.pid
 .venv
 env/
 venv/
+linux_venv/
 ENV/
 env.bak/
 venv.bak/
 
+misc/
+test/
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -172,3 +175,6 @@ cython_debug/
 
 #models
 models/
+
+#pdfs
+*.pdf
