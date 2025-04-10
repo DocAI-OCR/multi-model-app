@@ -186,7 +186,7 @@ class PdfUtils:
         max_bottom = int((df_subset["top"] + df_subset["height"]).max())
         return min_left, min_top, max_right, max_bottom
 
-    def df_to_hocr(df, page_image="", scan_res="300 300", extra_line_attrs=None):
+    def df_to_hocr(df, scan_res, extra_line_attrs=None):
         """
         Convert a DataFrame of Tesseract OCR output into an hOCR string.
         
@@ -234,7 +234,7 @@ class PdfUtils:
             # For the page, use the union over all rows
             page_bbox = PdfUtils.union_bbox(df_page)
             # Note: the sample page title includes an image path and scan_res.
-            hocr_lines.append(f"  <div class='ocr_page' id='page_{page}' title='image \"{page_image}\"; bbox {page_bbox[0]} {page_bbox[1]} {page_bbox[2]} {page_bbox[3]}; ppageno {page-1}; scan_res {scan_res}'>")
+            hocr_lines.append(f"  <div class='ocr_page' id='page_{page}' title='image \"{""}\"; bbox {page_bbox[0]} {page_bbox[1]} {page_bbox[2]} {page_bbox[3]}; ppageno {page-1}; scan_res {scan_res}'>")
             
             # Process blocks within the page
             for block, df_block in df_page.groupby("block_num"):
