@@ -3,3 +3,5 @@ class ImgPreprocess:
         
         # return unwarped_img
         return img
+    def preprocess(img):
+        return img

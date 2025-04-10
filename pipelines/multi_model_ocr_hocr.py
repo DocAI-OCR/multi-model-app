@@ -11,28 +11,18 @@ import pandas as pd
 import numpy as np
 from pdf2image import convert_from_path
 from dotenv import load_dotenv
+from multiprocessing import Pool, cpu_count
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 
 load_dotenv()
-default_dpi = os.getenv("DPI")
+default_dpi = int(os.getenv("DPI"))
+max_pdf_page_count = int(os.getenv("MAX_PDF_PAGES"))
 
 class MultiModelOCR:
-    def single_page_pipeline(pdf_img,languages=[{"lang":"sin","model":"trocr"},{"lang":"eng","model":"trocr"}],padding=10):
+    def single_page_pipeline(pdf_img, df, languages=[{"lang":"sin","model":"trocr"},{"lang":"eng","model":"trocr"}],padding=10):
         
-        tesseract_text_detector = TesseractTextDetect()
-
-        # Preprocess pdf image
-        unwarped_img = ImgPreprocess.unwarp(pdf_img)
-        #binary threshould
-        # grayscale_image = cv2.cvtColor(unwarped_img, cv2.COLOR_BGR2GRAY)
-        #TODO
-        preprocessed_img = pdf_img
-        preprocessed_img_pil =  pdf_img # Image.fromarray(preprocessed_img)
-        img_width, img_height = preprocessed_img_pil.size
-
-        
-        df = tesseract_text_detector.detect_hierarchy(preprocessed_img)
-        if 'text' not in df.columns:
-            df['text'] = ""
+        img_width, img_height = pdf_img.size
 
         all_word_indices = []
         all_word_images = []
@@ -53,7 +43,7 @@ class MultiModelOCR:
             new_bottom = min(bottom + padding, img_height)
 
             # Crop image with padding
-            word_img = preprocessed_img_pil.crop((new_left, new_top, new_right, new_bottom))
+            word_img = pdf_img.crop((new_left, new_top, new_right, new_bottom))
 
             # # Crop the word image
             # word_img = preprocessed_img_pil.crop((left, top, right, bottom))
@@ -78,7 +68,7 @@ class MultiModelOCR:
             else:
                 raise ValueError(f"Unexpected language {languages[0]['lang']}")
         else:
-
+            # start=time.time()
             predicted_languages = EngOrSin.batch_detect_language(all_word_images)
             # print("predicted_languages: ",predicted_languages)
 
@@ -95,6 +85,7 @@ class MultiModelOCR:
             # print("english_indices",len(english_indices),len(english_images))
             # print("sinhala_indices",len(sinhala_indices),len(sinhala_images))
             # print("all_word_indices",len(all_word_indices),len(all_word_images))
+            # print("Time to predict language : ",time.time()-start )
         ocr_models = {}
         for i in languages:
             lang = i["lang"]
@@ -106,6 +97,7 @@ class MultiModelOCR:
         
         # Update the DataFrame with the recognized text
         # Process the English group.
+        # start=time.time()
         if english_images:
             english_texts = ocr_models['eng'].batch_process_cropped_images(cropped_images=english_images,lang = 'eng' if len(languages) == 1 else 'eng+sin'
 )
@@ -121,25 +113,55 @@ class MultiModelOCR:
                 df.at[idx, 'text'] = text
        
         df = df.drop(df[(df['level'] == 5) & (df['conf'] < 5)].index)
+        # print("Time to inference page",time.time()-start)
+        return df
 
-        return df,preprocessed_img_pil
+
+    def _process_page(args):
+        img_num, page_image, page_df, languages = args
+        # start = time.time()
+        page_ocr_df = MultiModelOCR.single_page_pipeline(pdf_img=page_image,df=page_df, languages=languages)
+        page_hocr_output = PdfUtils.df_to_hocr(df=page_ocr_df, scan_res=f"{default_dpi}_{default_dpi}")
+        # print(f"Total time for page {img_num} : {time.time() - start}")
+        return page_ocr_df, page_hocr_output
 
 
-    def multi_page_pipeline(page_images,languages,output_type='pdf',output_pdf_path="ocr_output.pdf"):
-        page_hocrs_list = []
-        page_ocr_df_list = []
+    def _image_to_df(pdf_img):
+        tesseract_text_detector = TesseractTextDetect()
+
+        # Preprocess pdf image
+        #TODO
+        preprocessed_img_pil = ImgPreprocess.preprocess(pdf_img)
+
+        df = tesseract_text_detector.detect_hierarchy(preprocessed_img_pil)
+
+        return preprocessed_img_pil, df
+    
+    def multi_page_pipeline(page_images, languages, output_type='pdf', output_pdf_path="ocr_output.pdf"):
         preprocessed_page_images = []
+        page_dfs = []
 
-        for img_num,page_image in enumerate(page_images):
-            page_ocr_df,preprocessed_page_image = MultiModelOCR.single_page_pipeline(pdf_img=page_image,languages=languages)
-            page_ocr_df_list.append(page_ocr_df)
-            page_hocr_output = PdfUtils.df_to_hocr(df=page_ocr_df, scan_res=f"{default_dpi}_{default_dpi}")
-            # print("page_hocr_output",page_hocr_output)
-            page_hocrs_list.append(page_hocr_output)
-            preprocessed_page_images.append(preprocessed_page_image)
-        
+        # start =time.time()
+        with ThreadPoolExecutor() as executor:
+                futures = {executor.submit(MultiModelOCR._image_to_df, img): img for img in page_images}
+
+                for future in as_completed(futures):
+                    try:
+                        preprocessed_img, df = future.result()
+                        preprocessed_page_images.append(preprocessed_img)
+                        page_dfs.append(df)
+                    except Exception as e:
+                        print(f"Word detection failed: {e}")
+        # print("Time to word detect : ",time.time()-start)
+        n_processes = min(max_pdf_page_count,len(page_images),cpu_count())
+        with Pool(processes=n_processes) as pool:
+            args = [(i, img, page_dfs[i], languages) for i, img in enumerate(page_images)]
+            results = pool.map(MultiModelOCR._process_page, args)
+
+        page_ocr_df_list, page_hocrs_list = zip(*results)
+
         if output_type == 'hocr':
-            return page_hocrs_list,preprocessed_page_images
+            return list(page_hocrs_list), list(preprocessed_page_images)
         elif output_type == 'pdf':
             HocrHelper.hocr_to_pdf(page_hocrs_list, preprocessed_page_images, output_pdf_path)
             return PdfUtils.ocr_df_to_string(page_ocr_df_list)
