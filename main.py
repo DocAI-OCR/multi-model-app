@@ -1,7 +1,8 @@
 import os
 from typing import Dict
 from uuid import uuid4
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query, Request
+import requests
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Query, Request, Header
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from celery import Celery
@@ -30,6 +31,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Turnstile secret key
+TURNSTILE_SECRET = os.environ.get("TURNSTILE_SECRET")
+
+def verify_turnstile_token(token: str) -> bool:
+    response = requests.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        data={"secret": TURNSTILE_SECRET, "response": token}
+    )
+    result = response.json()
+    print("Turnstile verification result:", result)
+    return result.get("success", False)
 
 # Configure Celery client
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")
@@ -72,15 +84,13 @@ async def ocr_pdf_async(
     request: Request,
     file: UploadFile = File(...), 
     language: str = Query(...),
-    ):
-    """
-    Endpoint to upload PDF and trigger OCR asynchronously.
-    """
-    print("languages at fastapi",language)
+    cf_turnstile_token: str = Form(...)
+):
+    if not verify_turnstile_token(cf_turnstile_token):
+        raise HTTPException(status_code=403, detail="Turnstile verification failed.")
+
     pdf_bytes = await file.read()
     task_id = str(uuid4())
-
-    # Dispatch Celery task using send_task
     celery_client.send_task("ocr_task", args=[pdf_bytes, task_id,language])
     active_task_ids.append(task_id)
     print(f"[FastAPI] Dispatched Celery task with task_id={task_id}")
@@ -129,7 +139,10 @@ async def notify_task_done(
 def ocr_status(
     request: Request,
     task_id: str,
+    cf_turnstile_token: str = Header(...)
     ):
+    if not verify_turnstile_token(cf_turnstile_token):
+        raise HTTPException(status_code=403, detail="Turnstile verification failed.")
     """
     Polling endpoint to check OCR task status.
     """
@@ -145,10 +158,14 @@ def ocr_status(
 def ocr_result(
     request: Request,
     task_id: str,
+    cf_turnstile_token: str = Header(...)
     ):
     """
     Endpoint to download the OCR output PDF.
     """
+    if not verify_turnstile_token(cf_turnstile_token):
+        raise HTTPException(status_code=403, detail="Turnstile verification failed.")
+
     result = DiskCache.get_record(task_id)
     if not result:
         raise HTTPException(status_code=404, detail="Result not found")

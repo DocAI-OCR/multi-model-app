@@ -178,3 +178,12 @@ models/
 
 #pdfs
 *.pdf
+#tess_data files
+ocr_module/best_tessedata/*
+
+
+#misc
+misc/
+test/
+test.py
+evaluate.ipynb

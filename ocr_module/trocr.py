@@ -1,5 +1,5 @@
 from ocr_module.ocr import OCR
-from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+# from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 import cv2
 import torch
 import os
