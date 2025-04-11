@@ -5,6 +5,9 @@ import tempfile
 from celery import Celery
 from pipelines.multi_model_ocr_hocr import MultiModelOCR
 import logging
+from dotenv import load_dotenv
+
+load_dotenv()
 logger = logging.getLogger(__name__)
 # Configure Celery
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672//")

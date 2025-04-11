@@ -31,3 +31,4 @@ wcwidth==0.2.13
 websockets
 diskcache
 slowapi
+dotenv
