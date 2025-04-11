@@ -11,8 +11,10 @@ import pandas as pd
 import numpy as np
 from pdf2image import convert_from_path
 from dotenv import load_dotenv
-from multiprocessing import Pool, cpu_count
+from multiprocessing import cpu_count
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from multiprocessing.dummy import Pool
+
 
 
 load_dotenv()
