@@ -6,6 +6,7 @@ from utils.pdf import PdfUtils
 from lang_detect_module.lang_detect import EngOrSin
 import os
 import cv2
+import re
 from PIL import Image
 import pandas as pd
 import numpy as np
@@ -71,7 +72,7 @@ class MultiModelOCR:
             all_word_images.append(word_img)
 
         
-        final_output = [None]*(len(all_word_indices))
+        final_output = [word.get("text", None) for word in all_word_images_bboxes] #[None]*(len(all_word_indices))
         # print("final_output: ",final_output)
         english_indices = []
         english_images = []
@@ -93,15 +94,19 @@ class MultiModelOCR:
             # print("predicted_languages: ",predicted_languages)
 
             for i, lang in enumerate(predicted_languages):
-                if lang == "eng":
-                    english_indices.append(all_word_indices[i])
-                    english_images.append(all_word_images[i])
-                elif lang == "sin":
+                if all_word_images_bboxes[i]["text"] is None:
+                    pass
+                if not lang in ["eng","sin"]:
+                    raise ValueError (f"Invalid value for language {lang}")
+                
+                if lang == "sin" and bool(re.match(r"^[A-Za-z ,.!?\"'()-]+$", all_word_images_bboxes[i]["text"])):
                     sinhala_indices.append(all_word_indices[i])
                     sinhala_images.append(all_word_images[i])
-                    # sinhala_images.append(cv2.cvtColor(np.array(all_word_images[i]), cv2.COLOR_RGB2BGR))
-                else:
-                    raise ValueError (f"Invalid value for language {lang}")
+                    
+                elif lang == "eng" and not bool(re.match(r"^[A-Za-z ,.!?\"'()-]+$", all_word_images_bboxes[i]["text"])):
+                    english_indices.append(all_word_indices[i])
+                    english_images.append(all_word_images[i])           
+                    # sinhala_images.append(cv2.cvtColor(np.array(all_word_images[i]), cv2.COLOR_RGB2BGR))                
             # print("english_indices",len(english_indices),len(english_images))
             # print("sinhala_indices",len(sinhala_indices),len(sinhala_images))
             # print("all_word_indices",len(all_word_indices),len(all_word_images))
@@ -119,8 +124,8 @@ class MultiModelOCR:
         # Update the DataFrame with the recognized text
         # Process the English group.
         if english_images:
-            english_texts = ocr_models['eng'].batch_process_cropped_images(cropped_images=english_images,lang = 'eng' if len(lang_and_model) == 1 else 'eng+sin'
-)
+            english_texts = ocr_models['eng'].batch_process_cropped_images(cropped_images=english_images,lang = 'eng+sin' #if len(lang_and_model) == 1 else 'eng+sin'
+                                                                           )
             # print("english_texts",english_texts)
             for idx, text in zip(english_indices, english_texts):
                 # print(idx,text)
@@ -128,7 +133,8 @@ class MultiModelOCR:
 
         # Process the Sinhala group.
         if sinhala_images:
-            sinhala_texts = ocr_models['sin'].batch_process_cropped_images(cropped_images=sinhala_images,lang = 'sin' if len(lang_and_model) == 1 else 'sin+eng')
+            sinhala_texts = ocr_models['sin'].batch_process_cropped_images(cropped_images=sinhala_images,lang = 'sin+eng' #if len(lang_and_model) == 1 else 'sin+eng'
+                                                                           )
             # print("sinhala_texts",sinhala_texts)
             for idx, text in zip(sinhala_indices, sinhala_texts):
                 final_output[idx] = text
