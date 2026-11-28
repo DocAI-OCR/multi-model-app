@@ -1,0 +1,740 @@
+%Version 3.1 December 2024
+% See section 11 of the User Manual for version history
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                 %%
+%% Please do not use \input{...} to include other tex files.       %%
+%% Submit your LaTeX manuscript as one .tex document.              %%
+%%                                                                 %%
+%% All additional figures and files should be attached             %%
+%% separately and not embedded in the \TeX\ document itself.       %%
+%%                                                                 %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%\documentclass[referee,sn-basic]{sn-jnl}% referee option is meant for double line spacing
+
+%%=======================================================%%
+%% to print line numbers in the margin use lineno option %%
+%%=======================================================%%
+
+%%\documentclass[lineno,pdflatex,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+%%=========================================================================================%%
+%% the documentclass is set to pdflatex as default. You can delete it if not appropriate.  %%
+%%=========================================================================================%%
+
+%%\documentclass[sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+%%Note: the following reference styles support Namedate and Numbered referencing. By default the style follows the most common style. To switch between the options you can add or remove Numbered in the optional parenthesis. 
+%%The option is available for: sn-basic.bst, sn-chicago.bst%  
+ 
+%%\documentclass[pdflatex,sn-nature]{sn-jnl}% Style for submissions to Nature Portfolio journals
+%%\documentclass[pdflatex,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+% \documentclass[pdflatex,sn-mathphys-num]{sn-jnl}% Math and Physical Sciences Numbered Reference Style
+% \documentclass[pdflatex,twocolumn,sn-mathphys-num]{sn-jnl}
+\documentclass[iicol,pdflatex,sn-mathphys-num]{sn-jnl}
+
+%%\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}% Math and Physical Sciences Author Year Reference Style
+%%\documentclass[pdflatex,sn-aps]{sn-jnl}% American Physical Society (APS) Reference Style
+%%\documentclass[pdflatex,sn-vancouver-num]{sn-jnl}% Vancouver Numbered Reference Style
+%%\documentclass[pdflatex,sn-vancouver-ay]{sn-jnl}% Vancouver Author Year Reference Style
+%%\documentclass[pdflatex,sn-apa]{sn-jnl}% APA Reference Style
+%%\documentclass[pdflatex,sn-chicago]{sn-jnl}% Chicago-based Humanities Reference Style
+
+%%%% Standard Packages
+%%<additional latex packages if required can be included here>
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+%%%%
+
+%%%%%=============================================================================%%%%
+%%%%  Remarks: This template is provided to aid authors with the preparation
+%%%%  of original research articles intended for submission to journals published 
+%%%%  by Springer Nature. The guidance has been prepared in partnership with 
+%%%%  production teams to conform to Springer Nature technical requirements. 
+%%%%  Editorial and presentation requirements differ among journal portfolios and 
+%%%%  research disciplines. You may find sections in this template are irrelevant 
+%%%%  to your work and are empowered to omit any such section if allowed by the 
+%%%%  journal you intend to submit to. The submission guidelines and policies 
+%%%%  of the journal take precedence. A detailed User Manual is available in the 
+%%%%  template package for technical guidance.
+%%%%%=============================================================================%%%%
+
+%% as per the requirement new theorem styles can be included as shown below
+\theoremstyle{thmstyleone}%
+\newtheorem{theorem}{Theorem}%  meant for continuous numbers
+%%\newtheorem{theorem}{Theorem}[section]% meant for sectionwise numbers
+%% optional argument [theorem] produces theorem numbering sequence instead of independent numbers for Proposition
+\newtheorem{proposition}[theorem]{Proposition}% 
+%%\newtheorem{proposition}{Proposition}% to get separate numbers for theorem and proposition etc.
+
+\theoremstyle{thmstyletwo}%
+\newtheorem{example}{Example}%
+\newtheorem{remark}{Remark}%
+
+\theoremstyle{thmstylethree}%
+\newtheorem{definition}{Definition}%
+
+\raggedbottom
+%%\unnumbered% uncomment this for unnumbered level heads
+
+\begin{document}
+
+\title[Article Title]{A Multi-Model OCR Framework for Sinhala-English Mixed Text Recognition and Real-World Dataset Creation}
+
+%%=============================================================%%
+%% GivenName	-> \fnm{Joergen W.}
+%% Particle	-> \spfx{van der} -> surname prefix
+%% FamilyName	-> \sur{Ploeg}
+%% Suffix	-> \sfx{IV}
+%% \author*[1,2]{\fnm{Joergen W.} \spfx{van der} \sur{Ploeg} 
+%%  \sfx{IV}}\email{iauthor@gmail.com}
+%%=============================================================%%
+
+\author*[1]{\fnm{Praguna} \sur{Chandrasekara}}\email{praguna.20@cse.mrt.ac.lk}
+
+\author[1]{\fnm{Ravindu} \sur{Marasinghe}}\email{ravindum.20@cse.mrt.ac.lk}
+
+
+\author[1]{\fnm{Ishan} \sur{Warshamanna}}\email{shanaka.20@cse.mrt.ac.lk}
+
+\author[1]{\fnm{Thanuja} \sur{Ambegoda}}\email{thanuja@cse.mrt.ac.lk}
+
+\affil*[1]{\orgdiv{Department of Computer Science and Engineering}, 
+\orgname{University of Moratuwa}, 
+\orgaddress{\city{Moratuwa}, \postcode{10400}, \country{Sri Lanka}}}
+%%==================================%%
+%% Sample for unstructured abstract %%
+%%==================================%%
+
+\abstract{Multilingual OCR in low-resource languages presents unique challenges due to limited annotated datasets, diverse scripts, and increasing code-mixing in real-world documents. In this work, we propose a modular, multi-model OCR framework tailored for Sinhala-English mixed printed text—a prominent use case in South Asian multilingual environments. Our pipeline integrates language-specific OCR engines, preceded by a CNN-based language identification module that classifies text at the word level. This architecture achieves a 30.66\% improvement in Word Error Rate (WER) and a 26.52\% improvement in Character Error Rate (CER) on code-mixed documents compared to standard Tesseract baselines. We also introduce AksharaOCR, a large-scale, real-world dataset comprising 24,807 annotated text line images, along with a custom-built auto-annotation tool that streamlines OCR dataset creation by aligning real-world document images with their corresponding PDFs. Together, our framework, dataset, and annotation tool offer an end-to-end solution that is both effective and adaptable. This approach lays the groundwork for extending OCR capabilities to other low-resource languages with complex scripts and supports scalable research in multilingual document understanding.}
+
+%%================================%%
+%% Sample for structured abstract %%
+%%================================%%
+
+% \abstract{\textbf{Purpose:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Methods:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Results:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Conclusion:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.}
+
+\keywords{Code-mixed texts, Low-Resource Languages, Multi-Model OCR Pipeline, Real-World OCR Dataset, Sinhala OCR dataset, Sinhala-English Mixed Text }
+
+%%\pacs[JEL Classification]{D8, H51}
+
+%%\pacs[MSC Classification]{35A01, 65L10, 65L12, 65L20, 65L70}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+As digital transformation accelerates, converting physical documents into machine-readable formats has become crucial for accessing information in government, academic, legal, and commercial sectors. Optical Character Recognition (OCR) technologies have evolved significantly in recent years, demonstrating remarkable accuracy and robustness for high-resource languages such as English, Chinese, and Spanish. These advances are driven by the availability of large annotated datasets, standardized scripts, and an extensive research focus. However, low-resource languages such as Sinhala remain vastly underrepresented in this progress due to a host of unique challenges. Sinhala, a Brahmic script with its own character set and structural complexity, poses significant barriers for standard OCR models that are typically optimized for Latin-based scripts.
+
+A particularly pressing challenge emerges in multilingual contexts, where Sinhala and English often coexist within the same document. Existing OCR systems struggle to accurately process such code-mixed documents. This shortcoming not only results in high character and word error rates but also compromises the semantic integrity of recognized text.
+
+Compounding these limitations is the scarcity of high-quality annotated datasets that reflect the diversity and noise present in real-world document images. Most available Sinhala OCR datasets are synthetic and generated through font rendering on clean digital canvases. While valuable, such datasets fail to capture the nuances of natural document conditions, such as blur, skew, lighting inconsistencies, or paper texture, that OCR systems are exposed to during practice. The lack of code-mixed datasets further exacerbates the problem, creating a research gap in evaluating and developing robust multi-script OCR solutions.
+
+To address these critical challenges, we propose a comprehensive solution that includes three key contributions:
+\begin{enumerate}
+    \item 
+A Multi-Model OCR Architecture capable of accurately handling Sinhala-English code-mixed text by intelligently detecting and routing text segments to language-specific recognizers.
+
+\item 
+A benchmark dataset for Sinhala and Sinhala-English code-mixed OCR, laying the foundation for future research and commercial applications.
+
+\item 
+A Custom-Built OCR Dataset Creation Tool that automates significant portions of the annotation process, drastically reducing manual effort.
+
+\end{enumerate}
+Together, these contributions form an end-to-end ecosystem for Sinhala-English mixed OCR that not only addresses current technical bottlenecks but also lays the foundation for future exploration in low-resource document analysis.
+
+\section{Related Work}\label{sec:related work}
+
+\subsection{Text Detection}
+
+Text detection is the entry point for most OCR pipelines, and it is responsible for locating textual regions in an image before character recognition. Broadly, text detection methods can be divided into two main categories: scene text detection and document text detection.
+
+Scene text detection focuses on finding text “in the wild,” such as on signboards, street scenes, or natural images. These methods must cope with complex backgrounds, varying illumination, perspective distortions, and arbitrary text orientations. Popular scene text detection frameworks often use deep convolutional neural networks to generate bounding boxes or quadrilaterals around potential text regions. Examples include EAST (Efficient and Accurate Scene Text Detector)\cite{east}, CTPN (Connectionist Text Proposal Network)\cite{ctpn}, DBNet (Differentiable Binarization Network)\cite{DBNET}, and CRAFT (Character Region Awareness for Text Detection)\cite{CRAFT}. These methods excel at handling diverse environmental conditions but may be overkill for more structured or controlled settings like scanned documents.
+
+Document text detection generally deals with scanned pages, PDFs, or other digitized documents and is typically more structured, often arranged in columns, paragraphs, or forms with relatively uniform background conditions. Common techniques include projection profiles, connected component analysis, and rule-based heuristics to identify lines or blocks of text. Recently, deep learning approaches such as Mask R-CNN and U-Net-based architectures have demonstrated success in handling complex layouts like tables, images, and multi-column formats, while advanced methods integrate layout analysis techniques from the LayoutLM family to distinguish between text regions, tables, images, or form fields. Additionally, Tesseract OCR, a widely used open-source engine, incorporates built-in text detection and layout analysis through LSTM-based models that automatically segment and detect text regions, thereby further enhancing its ability to process structured document layouts.
+
+\subsection{Language Detection}
+
+Language detection is a critical preprocessing step in multilingual OCR systems, enabling accurate routing of text segments to the appropriate recognition models. Before the rise of deep learning, traditional approaches focused on handcrafted visual features such as Histogram of Oriented Gradients (HOG) \cite{dalal_2005_histograms}, Scale-Invariant Feature Transform (SIFT) \cite{sift_lowe}, Local Binary Patterns (LBP), and Gabor filters to capture textural and structural patterns in image segments. These methods were often combined with Zernike moments for rotation-invariant shape analysis or Fourier transforms for frequency-domain characterization. Classical machine learning classifiers, such as Support Vector Machines (SVM) or k-Nearest Neighbors (k-NN) \cite{KNN}, were then trained on these engineered features to distinguish between scripts.
+
+With the advent of deep learning, convolutional neural networks (CNNs) have emerged as a powerful tool for extracting discriminative visual features that facilitate language classification directly from image segments. Recent studies have demonstrated that architectures like ResNet \cite{he_2015_deep} can be effectively trained to distinguish between visually similar scripts, particularly in low-resource settings where annotated data is scarce. ResNet (Residual Network) is a groundbreaking deep learning architecture introduced to address the challenges of training very deep neural networks, particularly the vanishing gradient problem. Traditional deep networks tend to degrade in performance as more layers are added, but ResNet overcomes this by introducing residual connections, also known as skip connections, which allow the network to learn residual mappings instead of directly trying to learn the desired output. This simple yet powerful concept enables the construction of extremely deep networks, such as ResNet-50, ResNet-101, and ResNet-152, without suffering from degradation in accuracy. ResNet-50, in particular, is a 50-layer deep CNN architecture composed of an initial convolution and max pooling layer, followed by four stages of bottleneck blocks (each containing three layers: 1×1, 3×3, and 1×1 convolutions), ending with a global average pooling layer and a fully connected layer. It contains approximately 25.6 million parameters and is widely used for various computer vision tasks, including image classification, object detection, and semantic segmentation, due to its balance between depth, performance, and computational efficiency. 
+
+Moreover, hybrid techniques that integrate visual cues with contextual information derived from preliminary OCR outputs \cite{shi_2016_robust} have further improved detection accuracy. Despite these advances, challenges remain in accurately identifying languages in degraded images, mixed-script documents, or complex layouts.
+
+\subsection{OCR}
+
+Optical Character Recognition (OCR) is a field with a rich history, evolving from early rule-based and template-matching approaches to modern deep learning methodologies. Early systems relied on handcrafted features, binarization, noise removal, and skew correction to extract text from images, but these methods often struggled with the variability inherent in real-world documents \cite{smith_TesseractOverview}. With the advent of machine learning, OCR research shifted towards statistical pattern recognition and feature-based methods, which provided incremental improvements in accuracy and robustness.
+
+In recent years, deep learning has revolutionized OCR by leveraging Convolutional Neural Networks (CNNs) for feature extraction and Recurrent Neural Networks (RNNs), particularly Long Short-Term Memory (LSTM) networks, for sequential modeling of text. The incorporation of LSTM-based models into systems like Tesseract has significantly improved the ability to handle complex scripts and variable layouts \cite{smith_TesseractOverview}. More advanced approaches now integrate transformer architectures that jointly model visual and linguistic cues, leading to improved performance in both text recognition and layout understanding.
+
+Despite these advances, OCR for low-resource languages remains a challenging area due to the limited availability of annotated datasets and the unique characteristics of diverse scripts. Research efforts have focused on transfer learning and data augmentation to bridge this gap, as demonstrated by studies on Gujarati handwritten text recognition \cite{gujarati_handwritten} and the adaptation of OCR systems for Tamil and Sinhala \cite{uthyasankar_tesseract}. Moreover, the development of automated annotation tools and custom dataset creation techniques has emerged as a critical enabler for training robust OCR models that can cope with real-world variability \cite{scalable_handwitten_system}. Additionally, the increasing occurrence of mixed-language documents has spurred research into code-mixed OCR systems that use hybrid methods and reinforcement learning to accurately segment and recognize text from multiple scripts \cite{park_multiLingualOCR}.
+
+\subsection{Code-mixed OCR}
+Code-mixed texts refer to written or spoken language that combines elements from two or more languages or linguistic varieties within the same context. This phenomenon is common in multilingual societies, where speakers naturally switch between languages based on cultural, social, or contextual factors. For instance, in countries like India, Sri Lanka, and Singapore, it is common to see sentences that blend English with regional languages such as Hindi, Tamil, Sinhala, or Chinese.
+
+The OCR processing of these code-mixed texts presents numerous challenges. Character and script variability is a primary concern, as these texts often contain characters from different scripts with unique shapes and stroke patterns, complicating character segmentation and recognition. Language identification becomes crucial, as accurate recognition requires correctly identifying which language each segment belongs to, with misidentification significantly degrading recognition accuracy. The varying font styles, sizes, and orientations common in code-mixed documents further complicate the process, requiring OCR models to generalize across diverse visual features. Standard language models typically assume monolingual contexts, creating difficulties in accurately predicting mixed sequences without specialized lexicons. Segmentation becomes particularly problematic as code-mixed texts may involve rapid language switching at the word or even character level, complicating line segmentation and word boundary detection. Additionally, there is often a scarcity of well-annotated, code-mixed OCR datasets for training deep learning models, making it difficult to achieve high accuracy without extensive data collection and augmentation efforts. These challenges necessitate specialized approaches to multi-lingual OCR beyond the straightforward extension of single-language OCR engines.
+
+As a solution for this, A research paper by Park et al. (2020) introduces a multi-lingual OCR framework that integrates three key modules: a segmenter, a switcher, and multiple recognizers \cite{park_multiLingualOCR}. The segmenter partitions word images into character sub-images, the switcher assigns each sub-image to a script-specific recognizer, and the recognizers classify characters for final text output. To optimize segmentation without requiring costly boundary annotations, the segmenter is trained using reinforcement learning (RL), where the reward function is based on minimizing the edit distance between the predicted and ground truth text. This approach significantly improves multi-lingual OCR accuracy by allowing the system to learn globally optimal segmentation boundaries, without the need for character-level boundary labels, achieving high accuracy on mixed-script documents containing languages like English, Chinese, and Korean.
+
+Another research by Mandal et al. (2018) focuses on word-level language identification (LID) for Bengali-English code-mixed social media text, where Bengali words are phonetically typed in Roman script \cite{mandal_bengali_codemixed}. They employ two complementary encoding strategies: character-level encoding, which captures orthographic patterns, and phonetic-level encoding, which uses a custom phonetic dictionary to map letter clusters to Bengali root phones, addressing the inconsistency in transliterated text. The authors train separate LSTM models for each encoding and combine their outputs using ensemble techniques like stacking and threshold-based fusion, achieving a peak accuracy of 92.3\% on their test set – a significant improvement over traditional SVM baselines. Together, these studies highlight the value of integrating language-specific processing and learning-based segmentation in addressing the unique challenges of multi-lingual and code-mixed text recognition.
+
+
+
+\subsection{Datasets}
+
+The preparation of datasets is pivotal for training robust OCR models, especially for low-resource languages. For low-resource languages like Sinhala, the challenge of dataset creation is compounded by the limited availability of annotated data. Current research efforts often overlook the specific requirements and characteristics of low-resource languages, highlighting a gap that needs to be addressed. The most extensive publicly available dataset for the Sinhala OCR tasks is SinOCR \cite{SINOCR_dataset}. Which includes 100000 images of printed texts in 200 different Sinhala fonts. This dataset has been used in some of the experiments in this research. Even though SinOCR is a significantly large dataset, which is a synthetically generated dataset by rendering text in various fonts, it lacks the diversity found in real-world conditions, as demonstrated in FIGURE \ref{fig:real_vs_synthetic_ocr_image}. OCR models trained exclusively on synthetic data may overfit to artificially
+clean patterns, learning visual features that are not transferable to practical use cases.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{images/real_vs_synthetic_ocr_image.png}
+\caption{A real text image captured from a camera and a synthetically generated text image}\label{fig:real_vs_synthetic_ocr_image}
+\end{figure}
+
+Real-world image-based OCR datasets offer significant benefits by providing natural variability, such as lighting changes and distortions, which enhance model adaptability to real-life text. Exposure to noise, blurring, and shadows improves generalization, enabling models to perform effectively in diverse environments. Additionally, real-world datasets help reduce
+overfitting to synthetic text patterns.
+
+\section{Methodology}
+
+\subsection{Multi-model OCR pipeline}
+The overall architecture of the proposed multi-model OCR pipeline, as illustrated in FIGURE \ref{fig:ocr-pipeline}, incorporates a systematic, stepwise approach designed specifically for handling Sinhala-English mixed textual data. Initially, the input image undergoes text detection and word-level segmentation, effectively isolating individual words. Subsequently, each segmented text region is analyzed by a language detection model, distinguishing between Sinhala and English text. After language identification, text segments are directed to their respective OCR models: a fine-tuned model dedicated to Sinhala text recognition and a separate OCR model for recognizing English text. Finally, outputs from both OCR models are combined through an aggregation process, resulting in a coherent textual representation that integrates both Sinhala and English components. Additionally, this pipeline exhibits a highly modular design, where distinct functional components, text detection, language classification, language-specific OCR models, and aggregation operate independently yet cohesively, enabling flexibility, ease of maintenance, and scalability.
+
+To adapt the proposed multi-model OCR pipeline for other language combinations beyond Sinhala and English, users only need to replace two core components,
+\begin{enumerate}
+    \item
+    The language detection model: The language detection model should be trained to distinguish between the new target languages. The user has to train the language detection model using an image dataset with their target language classes.
+
+    \item
+    The OCR models: The OCR models should be updated with models fine-tuned for accurate recognition of each target language.
+\end{enumerate}
+Because of the pipeline’s modular architecture, these substitutions can be made without altering the rest of the system, preserving the overall workflow and maintaining compatibility with existing components such as text detection and aggregation.
+
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{images/multi model architecture.png}
+\caption{Proposed multi-model OCR pipeline}
+\label{fig:ocr-pipeline}
+\end{figure*}
+
+
+
+
+
+\subsubsection{Text Detection}
+
+For text detection, our initial survey included several state-of-the-art scene text detection models such as EAST \cite{east} and CRAFT \cite{CRAFT}. These models have shown strong performance in detecting irregular and multi-scale text in uncontrolled environments—ideal for scene text in natural images. EAST utilizes a fully convolutional network to directly predict text boxes in a single forward pass; on the other hand, it focuses on character-level region awareness, creating more precise text boundaries by linking detected characters using affinity scores. Despite their sophistication, both models are resource-intensive and require significant tuning when adapted to document-style images, particularly for structured layouts with consistent formatting like scanned text.
+
+Given that our use case primarily involves printed documents with predictable layout patterns, we determined that such high-complexity detectors would not only be unnecessary but could also hinder performance due to their computational overhead. Tesseract runs efficiently on CPUs and does not require GPU acceleration. As a result, we opted for Tesseract OCR \cite{smith_TesseractOverview} as the text detection module in our pipeline—not just for its recognition capabilities but also due to its integrated layout analysis and efficient preprocessing steps that are tailored to structured documents.
+
+Internally, Tesseract begins by converting the input image to grayscale and applying adaptive thresholding for binarization, which enhances the separation between text and background. This is followed by connected component analysis to identify potential character shapes, which are then grouped based on spatial proximity. Using a modified version of its page segmentation algorithm, Tesseract further decomposes the document into text blocks, lines, and words by analyzing whitespace, alignment, and structural cues. These segmentation steps are strengthened by LSTM-based layout analysis models introduced in Tesseract 4.0, enabling robust detection even in noisy, skewed, or distorted inputs. One of the key strengths of Tesseract lies in its ability to generate fine-grained word and line-level bounding boxes along with structured spatial metadata, such as coordinates, line heights, and reading order. This structured output is critical for our OCR pipeline, as it allows each word image to be precisely cropped and passed individually into the downstream language classification and recognition components.
+
+
+\subsubsection{Language classification}
+Once the page-level text is segmented into individual word images by the text detection and segmentation module, these isolated word images are fed into the language detection component. Unlike traditional natural language processing (NLP) approaches that rely on lexical, syntactic, or semantic features (e.g., word meaning or sentence structure), our model operates purely on the visual properties of the input image. Specifically, it learns to differentiate Sinhala from English by analyzing distinct image features such as stroke patterns, character shapes, loop formations, edge densities, and spatial arrangements of glyphs. For example, Sinhala characters tend to have more rounded, loop-heavy designs with unique diacritic placements, whereas English characters typically exhibit straight lines, clear ascenders and descenders, and a limited set of consistent forms. These visual cues are crucial for distinguishing scripts at the image level, especially in the absence of contextual information.
+
+To learn and extract such features, we employ a ResNet-50 model, a deep convolutional neural network composed of 50 layers, including convolutional layers, batch normalization, ReLU activations, and residual connections. Internally, as a word image is passed through the network, the early layers detect low-level visual patterns such as edges, corners, and curves. Mid-level layers begin to assemble these into script-specific motifs like strokes and letter components, while deeper layers learn high-level representations that capture holistic character structures and script identities. The final output is a probability distribution over language classes (Sinhala or English), with the highest probability indicating the predicted script.
+
+ResNet-50 is particularly well suited for this task because of its architectural depth and use of residual (skip) connections, which mitigate the vanishing gradient problem during training and allow for effective learning of complex features across many layers. Compared to shallower variants like ResNet-18 or ResNet-34, ResNet-50 achieves superior accuracy due to its deeper hierarchical feature representation, which is crucial for differentiating subtle visual distinctions between similar-looking characters across scripts. Furthermore, ResNet-50 offers a favorable trade-off between computational efficiency and model capacity, making it scalable and accurate for large-scale classification tasks such as language identification in OCR pipelines.
+
+By training this ResNet-50 model on a custom synthetic dataset containing 200,000 word images, equally divided across 10 font variations per language, it becomes highly robust to font diversity and script variance. As a result, the language detection module reliably classifies each word image as Sinhala or English, enabling accurate routing to the corresponding OCR engine specialized for that script, thereby preserving recognition accuracy in mixed language documents.
+
+\subsubsection{OCR models}
+
+Following language classification, each segmented word image is routed to a dedicated OCR model tailored to the identified script, ensuring that recognition is performed by language-specific engines. For Sinhala word images, we initialize the OCR component using Tesseract’s pretrained Sinhala (“sin”) weights, which serve as a strong baseline for character shapes and stroke patterns specific to the Sinhala script. However, to enhance performance on real-world scanned documents, we further fine-tuned these weights using our custom dataset. This fine-tuning significantly improved the model's robustness to visual inconsistencies and domain-specific noise.
+
+For English word images, we employ the standard Tesseract model pretrained on extensive Latin-based corpora. Given the maturity and generalization capabilities of this model, it performs reliably across a wide range of printed English text without requiring additional adaptation in most cases. Both OCR engines operate independently, allowing for parallel processing of text segments and minimizing latency in large-scale document inference.
+
+Due to the modular design of our pipeline, any OCR model can be easily swapped into this component—even an API endpoint—allowing for seamless integration of alternative or improved recognition engines without affecting the overall system architecture.
+
+\subsubsection{Aggregation component }
+
+The aggregation component serves as the final stage of the OCR pipeline, responsible for assembling recognized text into a coherent and structured output. It leverages the detailed spatial metadata generated by Tesseract during text recognition, which includes hierarchical layout information spanning blocks, paragraphs, lines, and words, along with the natural reading order. This metadata, exported in formats such as Pandas DataFrames and hOCR, allows easy reconstruction of the document’s original structure without requiring any additional coordinate-based sorting or alignment. Designed with modularity in mind, the aggregation component operates independently from the recognition engines, making it highly extensible for future enhancements such as integration with advanced layout models.
+
+
+\subsection{Creating Annotated OCR Dataset}
+Our dataset "\textbf{AksharaOCR}" \cite{AksharaOCR} comprises a comprehensive collection of text line images extracted from actual printed documents featuring both pure Sinhala text and Sinhala-English mixed text. Unlike synthetic datasets—which are generated by rendering text on simulated backgrounds—real-world images naturally capture a wide range of environmental variations. These images reflect authentic conditions such as non-uniform lighting, ambient noise, distortions, and artifacts introduced during scanning or photography. Such variability is critical for training OCR models that are robust and capable of generalizing to the diverse challenges encountered under imperfect conditions.
+
+ The scale of the dataset is reflected in the statistics summarized in TABLE \ref{tab:language_stats}.
+
+% \begin{table}[h]
+%     \centering
+%     \caption{Statistics of OCR Dataset}
+%     \begin{tabular}{|l|c|c|}
+%         \hline
+%         Language & Number of lines & Number of words \\
+%         \hline
+%         Sinhala &  22916 &  113288 \\
+%         Sinhala-English mixed &  1891 &  13885 \\
+%         \hline
+%         Total &  24807 &  127173 \\
+%         \hline
+%     \end{tabular}
+%     \label{tab:language_stats}
+% \end{table}
+
+\begin{table}[h]
+\caption{Statistics of OCR Dataset}\label{tab:language_stats}%
+\begin{tabular}{@{}lp{2cm}p{2cm}@{}}
+\toprule
+Language & Number of lines & Number of words\\
+\midrule
+Sinhala &  22916 &  113288  \\
+Sinhala-English mixed &  1891 &  13885 \\
+\midrule
+Total &  24807 &  127173   \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+We performed a character-level analysis of our dataset to assess its richness and suitability for OCR model training. The dataset comprises a total of 21,086 unique words and 184 distinct characters, capturing a wide range of linguistic and typographic variations present in both Sinhala and code-mixed Sinhala-English text. 
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{images/laguage-composition-in-Sinahal-English-section.png}
+\caption{Proportional distribution of Sinhala, English, and Other words in the code-mixed dataset}\label{fig:word_dist_pie}
+\end{figure}
+
+To analyze the linguistic composition of the code-mixed dataset, each line was tokenized into individual words and categorized into one of three classes: Sinhala, English, or Other. Words were classified as Sinhala if they contained characters within the Unicode range \texttt{U+0D80–U+0DFF}, which corresponds to the Sinhala script. English words were identified based on the presence of standard Latin alphabet characters (\texttt{A–Z}, \texttt{a–z}). Tokens that did not conform to either category, such as numerals, punctuation marks, emojis, or special symbols, were grouped under the "Other" class. This classification facilitated a fine-grained understanding of the dataset's script distribution and was instrumental in evaluating the performance of language-specific OCR components.
+
+
+The results of this analysis are visualized in FIGURE~\ref{fig:word_dist_pie}, which illustrates the proportional distribution of Sinhala, English, and Other words in the code-mixed dataset.
+
+This distribution highlights a strong dominance of Sinhala content in the dataset. The presence of "Other" tokens, though smaller in proportion, reflects the real-world nature of the dataset, which includes symbols and non-alphabetic characters often encountered in digital communication.
+
+\subsection{OCR Dataset Auto-Annotation Tool}
+
+The reason why real image-based datasets are scarce is that annotating such datasets is challenging. To address this, we developed a custom-built tool designed to automate the creation of OCR datasets by combining real-world images with their corresponding PDFs, leveraging the availability of documents in both printed and digital formats.
+
+Suppose that we need to extract the image lines from a document. To make this work, the same document should be available as a digital PDF. Then, we have to capture the images of the pages that need to be extracted, and they should be fed to our tool alongside the PDF. 
+
+\subsubsection{Feature Detection Phase} The tool processes PDFs and their corresponding images side by side. First, the page image extracted from the PDF is aligned with a manually captured image of the same page. 
+
+Distinctive image features are detected in both the extracted image from the PDF and the photographed image using the Scale-Invariant Feature Transform (SIFT) algorithm\cite{sift_lowe}. SIFT is capable of extracting keypoints and descriptors that are invariant to image scale, rotation, and partially invariant to affine transformations and illumination changes. This alignment is crucial for mapping digital content to physical document scans, accounting for potential differences in scale, rotation, or perspective. The mapping between such image pairs is given in FIGURE \ref{fig:pdf-to-image-mapping}
+
+% % include figure
+% \begin{figure}[h]  % 'h' means here, to place the figure at the location where it's written
+%     \centering  % centers the image
+%     \includegraphics[width=0.5\textwidth]{images/point to point matching.png}  % Adjust the width to your preference
+%     \caption{\centering Mapping of PDF image points to real image(Left: Image of a page from PDF document, Right: Image of the same page captured using camera from printed document)}
+%     \label{fig:pdf-to-image-mapping}
+% \end{figure}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{images/point to point matching.png}
+\caption{Mapping of PDF image (left) points to real image captured using camera (right)}
+\label{fig:pdf-to-image-mapping}
+\end{figure*}
+
+\subsubsection{Feature Matching and Filtering}
+
+Following feature extraction, descriptor matching is performed using a k-nearest neighbor (K-NN) algorithm. For each descriptor from the PDF image, its two nearest matches in the photographic image are identified. To retain only the most reliable matches, Lowe’s ratio test\cite{sift_lowe} is applied, where a match is considered valid if the distance to the closest neighbor is significantly less than the second-closest one. This ratio test significantly reduces false matches and enhances the robustness of the alignment process.
+
+ 
+\subsubsection{Homography Estimation\cite{homography_matrix} Using RANSAC\cite{RANSAC}}
+A homography matrix is a 3x3 transformation matrix used in computer vision to map points from one image to another, correcting for perspective distortion and ensuring accurate alignment. This matrix models the perspective transformation between two images. Once reliable point correspondences are established, a homography matrix is estimated using the Random Sample Consensus (RANSAC) algorithm. RANSAC is especially effective in rejecting outliers and ensuring that the transformation is based on the most geometrically consistent subset of matched key points. The homography is estimated only if a sufficient number of good matches (typically more than 10) are identified, ensuring the stability of the transformation.
+
+\subsubsection{Bounding Box Detection and Text Extraction} Using OpenCV, a widely used computer vision library, we detect line-level bounding boxes from the original PDF. The associated text for each bounding box is extracted from the PDF's text layer. The detected line bounding boxes are then transformed using the above calculated homography matrix to align with the dynamics of the real image. Finally, the text line image is cropped from the real-world image using the transformed bounding boxes and the ground truth text, previously extracted from the PDF, is outputted alongside the cropped image, creating a paired dataset of images and labels ready for OCR training.
+
+\subsection{Dataset, dataset creation tool Availability and Re-usability}
+\subsubsection{Dataset}
+
+The AksharaOCR \cite{AksharaOCR} dataset is publicly released and available on \textit{IEEE DataPort}. It consists of two distinct subsets: one for pure Sinhala text and another for Sinhala-English mixed text. Each image is stored in \texttt{.png} format with a UUID as the filename. Ground truth annotations are provided in \texttt{annotation.csv}, containing two fields: \texttt{image\_name} and \texttt{Text}.
+
+\subsubsection{Dataset Creation Tool}
+To ensure ease of access and promote widespread adoption, the proposed annotation tool shown in FIGURE \ref{fig:annotation-tool-ui} is deployed as a web-based application \cite{ocrannotator2024} that requires no local installation. It allows users to upload a pair consisting of a digital PDF document and a corresponding image captured from the printed version of the same page. Once uploaded, the system automatically processes the inputs through the previously described steps. As a result, it generates a dataset of real-world text line images accurately aligned with their ground truth labels extracted from the PDF. Additionally, the tool provides functionality for users to manually review and correct the annotations, ensuring greater flexibility and improved data quality. 
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{images/auto-annotation-tool-generated-annotation.png}
+\caption{OCR dataset auto-annotation tool-interface}
+\label{fig:annotation-tool-ui}
+\end{figure*}
+
+
+
+Currently, the tool supports only Sinhala and English documents. However, it can be adapted to support other languages with minimal modifications. Since the annotation process relies on aligning the scanned image with its corresponding digital PDF and extracting line-level text from the PDF’s text layer, adapting the system primarily requires ensuring that the PDF contains extractable text in the target language. The source code is publicly available and can be accessed via the official project repository~\cite{OCRAnnotator_github_repo}, enabling further customization and integration into language-specific OCR dataset creation workflows.
+
+In cases where the printed document uses legacy or non-Unicode font encodings, the system requires an additional mapping step to convert encoded glyphs into standard Unicode characters. To support this, the tool includes a dedicated text normalization script located at \texttt{utils/convert.js}, which performs font-to-Unicode substitutions during the annotation process. When extending the tool to new fonts, users must define the appropriate character mappings within this module to ensure that the generated annotations match the correct Unicode representations. This design allows the tool to accommodate a wide range of font encodings and can be configured similarly for other scripts that rely on font-based layouts rather than Unicode-compliant rendering.
+
+
+\section{Results and evaluation}
+
+\subsection{Evaluation Metrics}
+The performance of each OCR model was assessed using the Word Error Rate (WER) and Character Error Rate (CER), widely accepted metrics in OCR research. These metrics are calculated as follows:
+
+\begin{equation}
+\text{WER} = \frac{S + D + I}{N} \label{eq:wer}
+\end{equation}
+where,
+\begin{align}
+S &= \text{number of substituted words}, \nonumber \\
+D &= \text{number of deleted words}, \nonumber \\
+I &= \text{number of inserted words}, \nonumber \\
+N &= \text{total number of words in the reference text} \label{eq:wer_defs}
+\end{align}
+
+\begin{equation}
+\text{CER} = \frac{S + D + I}{M} \label{eq:cer}
+\end{equation}
+where,
+\begin{align}
+S &= \text{number of substituted characters}, \nonumber \\
+D &= \text{number of deleted characters}, \nonumber \\
+I &= \text{number of inserted characters}, \nonumber \\
+M &= \text{total number of characters in the reference text} \label{eq:cer_defs}
+\end{align}
+
+
+Both WER and CER are normalized edit distances, computed using the Levenshtein distance, which measures the minimum number of single-element edits (insertions, deletions, or substitutions) required to change the predicted output into the reference. To ensure accuracy and consistency in evaluation, we used the Jiwer Python library, which provides a standardized implementation of WER and CER. 
+
+By using both word-level and character-level metrics, we were able to gain a more comprehensive understanding of each model’s strengths. While WER provides insight into overall word-level accuracy, CER captures fine-grained deviations, especially useful for scripts with dense character structures such as Sinhala.
+
+
+\subsection{Baselines and metrics for Sinhala OCR dataset}
+
+To comprehensively evaluate the quality and applicability of our Sinhala printed-text OCR dataset, we conducted a comparative analysis using several widely recognized OCR systems. Our main objective was to establish robust baseline metrics that future studies can utilize as benchmarks for further advancements in Sinhala OCR. For this purpose, we selected four OCR models—Tesseract OCR, Transformer-based OCR (TrOCR) \cite{trocr}, Google Cloud Vision OCR API \cite{google_cloud_vision}, and Surya OCR \cite{SuryaOCR} due to their diverse underlying architectures and recognition methodologies.
+
+\textbf{Tesseract OCR} is an open-source OCR engine that leverages Long Short-Term Memory (LSTM)-based models for both text detection and recognition, making it highly suitable for structured document scenarios. Tesseract provides pre-trained weights for Sinhala as well. However, for comparison purposes, we fine-tuned the Sinhala Tesseract model on our dataset using a learning rate of 0.002 and a maximum of 62,000 training iterations to adapt it to our specific data better.
+
+\textbf{TrOCR (Transformer-based OCR)} employs a transformer architecture specifically tailored for OCR tasks, combining visual feature extraction and sequence-to-sequence modeling to capture contextual dependencies within text images. While TrOCR does not support the Sinhala language out of the box, we adapted it by customizing key components for our evaluation. We used the \textbf{AutoTokenizer} from the \textbf{SinBERT-large} \cite{sinbert} model to effectively handle Sinhala text, and retained the \textbf{ViTImageProcessor} from the original TrOCR setup to preprocess image inputs. These were integrated using the \textbf{TrOCRProcessor}, enabling unified handling of both image and text data. The base OCR model, \textbf{VisionEncoderDecoderModel}, was initialized from the pretrained \texttt{microsoft/trocr-large-handwritten} checkpoint and fine-tuned on our Sinhala dataset for optimal performance.
+
+\textbf{Google Cloud Vision OCR API} is a commercial OCR solution provided by Google that incorporates advanced machine learning models trained on large-scale multilingual datasets. Since Google does not disclose the underlying architecture or specific models being used, we cannot train it on our dataset. Therefore, we evaluated it directly via API calls without additional fine-tuning, assessing its capability to generalize to Sinhala text out-of-the-box.
+
+\textbf{Surya OCR} is an open-source, multilingual document processing toolkit designed to handle over 90 languages with high accuracy. It offers robust line-level text detection, layout analysis, and reading order recognition, making it suitable for processing complex documents such as forms, tables, and scanned pages. Surya's architecture is built upon efficient visual transformers, enabling it to perform competitively against cloud-based OCR services while allowing for local deployment to ensure data privacy and offline accessibility.
+
+We trained (except for the Google Cloud Vision API and Surya OCR) and subsequently tested these models on a held-out test set, ensuring a fair evaluation framework. TABLE \ref{tab:dataset-split} presents the dataset statistics used in this evaluation and training. The total number of Sinhala lines in the dataset is 19,360, which was split into training, validation, and test sets as follows:
+
+% \begin{table}[h]
+%     \centering
+%     \caption{Dataset Split Strategy for OCR Model Training}
+%     \begin{tabular}{|l|c|c|}
+%         \hline
+%         \text{Dataset} & \text{Percentage} & \text{Number of Lines} \\
+%         \hline
+%         Training Set   & 70\%  & 16,041 \\
+%         Validation Set & 10\%  & 2,292 \\
+%         Test Set       & 20\%  & 4,583 \\
+%         \hline
+%         Total          & 100\% & 22,916 \\
+%         \hline
+%     \end{tabular}
+%     \label{tab:dataset-split}
+% \end{table}
+
+\begin{table}[h]
+\caption{Dataset Split Strategy for OCR Model Training}\label{tab:dataset-split}%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dataset & Percentage & Number of Lines\\
+\midrule
+Training Set   & 70\%  & 16,041  \\
+Validation Set & 10\%  & 2,292 \\
+Test Set       & 20\%  & 4,583 \\
+\midrule
+Total          & 100\% & 22,916 \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+The performance outcomes of each OCR model on the Sinhala printed-text dataset are summarized in TABLE~\ref{tab:ocr-performance}.
+
+% \begin{table}[htbp]
+% \centering
+% \caption{Comparative OCR Performance on Sinhala Printed Text Dataset}
+% \label{tab:ocr-performance}
+% \begin{tabular}{|p{5.5cm}|c|c|}
+% \hline
+% \text{OCR Model} & \text{WER $\downarrow$} & \text{CER } \\ \hline
+
+% \text{Tesseract OCR (Fine-tuned on our Sinhala dataset)}            & \textbf{0.2913} & \textbf{0.1106} \\
+
+% TrOCR (Fine-tuned on our Sinhala dataset)                             & 0.3433          & 0.1912          \\
+
+% Google Cloud Vision API      & 0.3601          & 0.2146          \\
+
+% Tesseract OCR (Pre-trained)                             & 0.3628          & 0.2391          \\
+
+
+
+% Surya OCR                       & 0.3649          & 0.2206          \\ \hline
+% \end{tabular}
+% \end{table}
+
+\begin{table}[h]
+\caption{Comparative OCR Performance on Sinhala Printed Text Dataset}\label{tab:ocr-performance}%
+\begin{tabular}{@{}p{5cm}ll@{}}
+\toprule
+OCR Model & WER $\downarrow$ & CER\\
+\midrule
+Tesseract OCR (Fine-tuned on our Sinhala dataset) & \textbf{0.2913} & \textbf{0.1106}  \\
+TrOCR (Fine-tuned on our Sinhala dataset) & 0.3433 & 0.1912 \\
+Google Cloud Vision API & 0.3601 & 0.2146 \\
+Tesseract OCR (Pre-trained) & 0.3628 & 0.2391 \\
+Surya OCR & 0.3649 & 0.2206 \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+Among the OCR models evaluated, the fine-tuned Tesseract OCR achieved the best performance, recording the lowest WER of 0.2913 and CER of 0.1106 with a WER improvement of 19.71\% and a CER improvement of 53.74\% compared to the pretrained Tesseract model. TrOCR (fine-tuned on the Sinhala dataset) also performed well, achieving a WER of 0.3433 and a CER of 0.1912, indicating its capability to capture the nuances of the Sinhala language. Google Cloud Vision API demonstrated competitive performance with a WER of 0.3601 and a CER of 0.2146, reflecting its robust generalization without specialized fine-tuning. Surya OCR, while slightly trailing in accuracy, recorded a WER of 0.3649 and a CER of 0.2206, suggesting room for further optimization for complex Sinhala text.
+
+The superiority of Tesseract OCR in our experimental setup underscores the importance of tailored fine-tuning on domain-specific datasets, especially for low-resource languages with unique script characteristics. These established baseline metrics form a foundational benchmark, facilitating future research, comparisons, and developments within the Sinhala OCR community. Furthermore, we have publicly released the trained Sinhala-specific weights for the Tesseract model, referred to as \texttt{Tesseract-AksharaOCR-Sinhala} \cite{huggingfacUOMDocAITesseractAksharaOCRSinhalaHugging} via Huggingface.
+
+
+\subsection{Sinhala-English code-mixed OCR performance}
+In addition to evaluating individual OCR models on Sinhala, we conducted a comprehensive assessment of their multilingual text recognition capabilities in Sinhala and English code-mixed contexts. This is particularly critical in real-world applications where text often contains mixed languages, demanding robust multilingual support for accurate document analysis. For this evaluation, we used the code-mixed OCR dataset that we introduced as a novel contribution to OCR research as the testing dataset.
+
+To evaluate multilingual performance, we considered two key factors:
+
+\subsubsection{Recognition Accuracy} Measured using Word Error Rate (WER) and Character Error Rate (CER) for both Sinhala and English text, reflecting the overall quality of text recognition. The performance of various configurations is presented in TABLE \ref{tab:mixed-ocr-performance}, comparing WER and CER for different setups, including pure Tesseract configurations and our optimized multi-model pipeline.
+
+    % \begin{table}[htbp]
+    % \centering
+    % \caption{Comparative OCR Performance on Sinhala-English Mixed Dataset}
+    % \label{tab:mixed-ocr-performance}
+    % \begin{tabular}{|p{5.5cm}|c|c|}
+    % \hline
+    % \text{Method} & \text{WER $\downarrow$} & \text{CER $\downarrow$} \\ \hline
+    % Multi-model pipeline with Tesseract (Ours Sinhala + pretrained English) & \textbf{0.3380} & \textbf{0.1189} \\ 
+        
+    % Multi-model pipeline with Tesseract (pretrained Sinhala + pretrained English) & 0.3662 & 0.2626 \\ 
+
+    % Pure Tesseract [``sin'' + ``eng''] & 0.5281 & 0.3574 \\ 
+    % Pure Tesseract [``eng'' + ``sin''] & 0.5937 & 0.3826 \\ \hline
+    % \end{tabular}
+    % \end{table}
+
+\begin{table}[h]
+\caption{Comparative OCR Performance on Sinhala-English Mixed Dataset}\label{tab:mixed-ocr-performance}%
+\begin{tabular}{@{}p{4.5cm}ll@{}}
+\toprule
+Method & WER $\downarrow$ & CER $\downarrow$\\
+\midrule
+Multi-model pipeline with Tesseract (Ours Sinhala + pretrained English) & \textbf{0.3380} & \textbf{0.1189} \\ 
+Multi-model pipeline with Tesseract (pretrained Sinhala + pretrained English) & 0.3662 & 0.2626 \\ 
+Pure Tesseract [``sin'' + ``eng''] & 0.5281 & 0.3574 \\ 
+Pure Tesseract [``eng'' + ``sin''] & 0.5937 & 0.3826 \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+    For Tesseract OCR, it is necessary to explicitly specify the list of languages present in the document during recognition. In our case, we included both "sin" (Sinhala) and "eng" (English) in this list. However, the order in which these languages are specified significantly impacts the recognition accuracy. Since our dataset is predominantly Sinhala (approximately 70\%), specifying the language list as "sin+eng" leads to better accuracy, as the model prioritizes the more frequent script first. In contrast, when the language list is set to "eng+sin", the accuracy drops, reflecting the model's reduced ability to correctly identify Sinhala text in such configurations. That limitation is not there in our method.
+
+    The results demonstrate the superiority of our multi-model pipeline, which integrates fine-tuned Sinhala models with pretrained English models. This configuration achieved the lowest WER of 0.3380 and CER of 0.1189, outperforming all other tested methods. Moreover, our multi-model pipeline with a pretrained Tesseract model showed a 30.66\% improvement in WER and a 26.52\% improvement in CER compared to the same pretrained Tesseract model, without being plugged into our pipeline, which indicates the impact of our multi-model pipeline.
+
+    This pioneering benchmark lays the groundwork for future research into multilingual OCR, particularly for Sinhala-English mixed scenarios, and provides critical metrics for comparative studies aimed at advancing OCR systems within linguistically diverse contexts. 
+
+    \subsubsection{Language Identification} To quantitatively evaluate the language identification capability of different OCR models, we conducted a specialized test using the Sinhala-English code-mixed dataset. The objective of this evaluation was not to assess the recognition accuracy of the predicted text itself, but rather to determine the model’s intrinsic ability to preserve the language identity of each word during the recognition process.
+
+    The evaluation was performed through a multi-step process:
+
+    \begin{enumerate}
+
+    \item 
+    Each word in the ground truth text lines of the code-mixed dataset was programmatically labeled with one of three language categories: Sinhala, English, or Other. The classification was done using Unicode-based heuristics. Words composed of characters within the Sinhala Unicode block (U+0D80–U+0DFF) were labeled as Sinhala, words consisting of Latin characters (A–Z, a–z) were labeled as English, and all remaining words—such as numerals, punctuation, emojis, and special characters—were categorized as Other.
+
+    \item 
+    Each word image from the code-mixed dataset was fed into the OCR model under evaluation, and the predicted text output was collected. Following the same logic used for ground truth, each predicted word was then labeled as Sinhala, English, or Other based on its character composition.
+
+    \item 
+    Finally, the predicted language labels were compared against the ground truth labels on a word-by-word basis. A prediction was considered correct if the predicted label matched the ground truth label, regardless of whether the recognized word itself was semantically or character-wise correct. For example, if the ground truth word was a Sinhala word but the model predicted an incorrect Sinhala word (e.g., with a few character substitutions), it was still counted as a correct language identification. Conversely, if a Sinhala word was misrecognized as an English word or vice versa, it was counted as a misclassification.
+
+    
+    \end{enumerate}
+
+    This evaluation protocol allowed us to isolate and measure the implicit language identification ability of OCR models, decoupled from their character recognition accuracy. The resulting metric—language detection accuracy—reflects the proportion of words for which the model was able to correctly identify and preserve the language category during the recognition process. 
+
+\begin{equation}
+\text{Accuracy} = \frac{\text{Number of Correct Predictions}}{\text{Total Number of Predictions}}\label{eq1}
+\end{equation}
+    
+    \vspace{15pt}
+    Results are summarized in TABLE~\ref{tab:ocr-lang-identification}.
+% \begin{table}[htbp]
+% \centering
+% \caption{Implicit Language Identification Accuracy of OCR Models}
+% \label{tab:ocr-lang-identification}
+% \resizebox{\columnwidth}{!}{
+% \begin{tabular}{|l|c|c|}
+% \hline
+% \text{OCR Model} & \text{Language Detection Accuracy (Sinhala \& English) (\%)} \\ \hline
+% \text{Multi-model pipeline} & \textbf{93.48\%}  \\
+% Surya OCR & 85.90\% \\
+% Tesseract (pretrained) & 79.79\% \\ \hline
+% \end{tabular}
+% }
+% \end{table}
+
+\begin{table}[h]
+\caption{Implicit Language Identification Accuracy of OCR Models}\label{tab:ocr-lang-identification}%
+\begin{tabular}{@{}lp{4cm}@{}}
+\toprule
+OCR Model & Language Detection Accuracy (Sinhala \& English) (\%)\\
+\midrule
+\text{Multi-model pipeline} & \textbf{93.48\%}  \\
+Surya OCR & 85.90\% \\
+Tesseract (pretrained) & 79.79\% \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+The implicit language identification accuracy results indicate that our multi-model pipeline achieved the highest overall performance, recording 93.48\% accuracy for distinguishing Sinhala and English text. Surya OCR followed with 85.90\% accuracy, demonstrating effective language recognition, though falling short of the performance achieved by the multi-model approach. The pretrained Tesseract OCR model, despite being widely used, exhibited the lowest accuracy at 79.79\%, reflecting challenges in handling code-mixed texts.
+
+To further substantiate the effectiveness of the proposed multi-model pipeline in language detection, a confusion matrix was constructed and is illustrated in FIGURE \ref{fig:lang-detect-confusionmat}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{images/language detection confusion matrix new.png}
+\caption{Confusion matrix for language detection}
+\label{fig:lang-detect-confusionmat}
+\end{figure}
+
+
+
+This matrix visualizes the classification performance across the three language categories: Sinhala, English, and Other (Here, the words or standalone characters that cannot be categorized into Sinhala or English, such as numbers, special characters, punctuations, etc., are considered as other). Out of 13,885 total samples, the model accurately predicted the language for 12,980 instances, yielding an overall accuracy of 93.48\%, as previously reported in TABLE \ref{tab:ocr-lang-identification}. The diagonal entries of the matrix—representing the true positives—indicate that 9404 Sinhala samples were correctly identified as Sinhala, 2757 English samples were correctly predicted as English, and 819 samples from the 'Other' class were accurately classified. The confusion matrix also provides insight into the nature of misclassifications. For example, 252 Sinhala samples were incorrectly classified as English, while 146 were mislabeled as 'Other'. Similarly, 155 English samples were misclassified as Sinhala, and 168 were labeled as 'Other'. This confusion matrix serves as a comprehensive performance indicator, reaffirming that the model not only achieves high overall accuracy but also maintains reliable discriminative power across the languages.
+
+\section{Conclusion}
+
+In this work, we presented a modular multi-model OCR framework to address the complex task of recognizing Sinhala-English mixed printed text, a growing need in multilingual documents from low-resource linguistic contexts. Our pipeline integrates robust text detection, fine-grained word-level language identification using a CNN-based classifier, and dedicated OCR engines, fine-tuned for Sinhala and pretrained for English. This architecture delivers significant improvements in Word Error Rate (WER), Character Error Rate (CER), and language identification accuracy for over conventional OCR systems.
+
+Beyond performance gains, the modularity of our framework offers practical advantages; it enables seamless substitution of components such as language classifiers or OCR engines, ensuring adaptability and scalability. Importantly, this design can be extended to other low-resource languages with similar script challenges, positioning it as a versatile solution for broader multilingual document understanding.
+
+To support this effort, we introduced a high-quality OCR dataset with over 24,000 annotated text line images and diverse real-world distortions, overcoming limitations of synthetic data and improving model generalization. Additionally, our auto-annotation tool—available through a user-friendly web interface—greatly simplifies and accelerates dataset creation, reducing reliance on manual labeling.
+
+Together, these contributions offer not only a technical solution for code-mixed OCR but also foundational tools and resources that promote sustainable research and innovation in low-resource, linguistically diverse regions.
+
+\section{Future Works}
+While the system demonstrates strong performance, there are several avenues for future work. The current framework is focused solely on printed Sinhala-English mixed documents. Extending its capabilities to handle handwritten text would significantly broaden its utility. In particular, synthetic data generation methods such as ScrabbleGAN \cite{ScrabbleGAN}, which creates cursive text images of variable lengths, and JokerGAN \cite{JokerGAN} can be employed to generate high-quality handwritten datasets for both Sinhala and English. These synthetic datasets would help mitigate the scarcity of labeled Sinhala handwritten data.
+
+The current OCR system is built using Tesseract-based models. However, thanks to its modular design, the OCR engine can be easily replaced or upgraded in the future. As more powerful models become available, they can be integrated into the pipeline to improve recognition accuracy. Similarly, language models can be added in the post-processing stage to further refine the results.
+
+Another important direction lies in enhancing the dataset creation tool. Currently optimized for line-level text annotation using homography-based image alignment, the tool can be extended to perform region-level or entity-level annotation. Integrating layout-aware models like LayoutLMv3 \cite{layoutlmv3}, LayoutXLM \cite{layoutxlm}, or Donut \cite{donut} can enable automatic detection of key-value pairs, tables, headers, and other document structures, making it useful for form understanding, receipt analysis, and institutional digitization efforts. Enabling document-type classification and semantic entity recognition would also extend its usefulness beyond OCR into broader document intelligence applications.
+
+
+\begin{appendices}
+
+\section{Abbreviations}\label{secA1}
+
+The abbreviations used in this paper are listed in TABLE \ref{tab:abbreviations}.
+
+
+% \begin{table}[h]
+% \caption{Abbreviations}
+% \centering
+% \begin{tabular}{|l|p{5.5cm}|}
+% \hline
+% \textbf{Abbreviation} & \textbf{Definition} \\
+% \hline
+% OCR & Optical Character Recognition \\
+% CNN & Convolutional Neural Network \\
+% RNN & Recurrent Neural Network \\
+% LSTM & Long Short-Term Memory \\
+% WER & Word Error Rate \\
+% CER & Character Error Rate \\
+% PDF & Portable Document Format \\
+% SIFT & Scale-Invariant Feature Transform \\
+% K-NN & k-Nearest Neighbors \\
+% HOG & Histogram of Oriented Gradients \\
+% SVM & Support Vector Machine \\
+% LBP & Local Binary Patterns \\
+% RL & Reinforcement Learning \\
+% API & Application Programming Interface \\
+% CTPN & Connectionist Text Proposal Network \\
+% EAST & Efficient and Accurate Scene Text Detector \\
+% CRAFT & Character Region Awareness for Text Detection \\
+% DB-Net & Differentiable Binarization Network \\
+% ResNet & Residual Network \\
+% TrOCR & Transformer-based OCR \\
+% RANSAC & Random Sample Consensus \\
+% \hline
+% \end{tabular}
+% \label{tab:abbreviations}
+% \end{table}
+
+\begin{table}[h]
+\caption{Abbreviations}\label{tab:abbreviations}%
+\begin{tabular}{@{}lp{5.5cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Definition}\\
+\midrule
+OCR & Optical Character Recognition \\
+CNN & Convolutional Neural Network \\
+RNN & Recurrent Neural Network \\
+LSTM & Long Short-Term Memory \\
+WER & Word Error Rate \\
+CER & Character Error Rate \\
+PDF & Portable Document Format \\
+SIFT & Scale-Invariant Feature Transform \\
+K-NN & k-Nearest Neighbors \\
+HOG & Histogram of Oriented Gradients \\
+SVM & Support Vector Machine \\
+LBP & Local Binary Patterns \\
+RL & Reinforcement Learning \\
+API & Application Programming Interface \\
+CTPN & Connectionist Text Proposal Network \\
+EAST & Efficient and Accurate Scene Text Detector \\
+CRAFT & Character Region Awareness for Text Detection \\
+DB-Net & Differentiable Binarization Network \\
+ResNet & Residual Network \\
+TrOCR & Transformer-based OCR \\
+RANSAC & Random Sample Consensus \\
+\botrule
+\end{tabular}
+
+\end{table}
+
+
+%%=============================================%%
+%% For submissions to Nature Portfolio Journals %%
+%% please use the heading ``Extended Data''.   %%
+%%=============================================%%
+
+%%=============================================================%%
+%% Sample for another appendix section			       %%
+%%=============================================================%%
+
+%% \section{Example of another appendix section}\label{secA2}%
+%% Appendices may be used for helpful, supporting or essential material that would otherwise 
+%% clutter, break up or be distracting to the text. Appendices can consist of sections, figures, 
+%% tables and equations etc.
+
+\end{appendices}
+
+%%===========================================================================================%%
+%% If you are submitting to one of the Nature Portfolio journals, using the eJP submission   %%
+%% system, please include the references within the manuscript file itself. You may do this  %%
+%% by copying the reference list from your .bbl file, paste it into the main manuscript .tex %%
+%% file, and delete the associated \verb+\bibliography+ commands.                            %%
+%%===========================================================================================%%
+
+\bibliography{sn-bibliography}% common bib file
+%% if required, the content of .bbl file can be included here once bbl is generated
+%%\input sn-article.bbl
+
+\end{document}
